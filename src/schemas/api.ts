@@ -344,8 +344,19 @@ export const EvaluationResponseSchema = z.object({
 });
 export type EvaluationResponse = z.infer<typeof EvaluationResponseSchema>;
 
+export const ApiFootballAccountStatusSchema = z.object({
+  plan: z.string(),
+  active: z.boolean(),
+  end: z.string().nullable().optional(),
+  requests_current: z.number(),
+  requests_limit_day: z.number(),
+  requests_remaining: z.number(),
+});
+export type ApiFootballAccountStatus = z.infer<typeof ApiFootballAccountStatusSchema>;
+
 export const SyncStatusResponseSchema = z.object({
   api_football_configured: z.boolean(),
+  account_status: ApiFootballAccountStatusSchema.nullable().optional(),
   supported_leagues: z.array(
     z.object({
       code: z.string(),
@@ -380,5 +391,8 @@ export const ApiFootballSyncResponseSchema = z.object({
   upserted_scheduled_fixtures: z.number(),
   synced_odds_records: z.number(),
   requests_remaining: z.number().nullable().optional(),
+  requests_used: z.number().default(0),
+  stats_fetched: z.number().default(0),
+  stats_skipped_due_to_budget: z.number().default(0),
 });
 export type ApiFootballSyncResponse = z.infer<typeof ApiFootballSyncResponseSchema>;

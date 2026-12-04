@@ -36,10 +36,10 @@ export function ExplorePage() {
   const navigate = useNavigate({ from: "/explore" });
   const [selectedMatchId, setSelectedMatchId] = useState<number | null>(null);
 
-  // Sync trigger state
+  // Sync trigger state (conservative defaults for 100 req/day free tier)
   const [syncComp, setSyncComp] = useState("EPL");
-  const [syncSeason, setSyncSeason] = useState("2025-26");
-  const [syncOdds, setSyncOdds] = useState(true);
+  const [syncSeason, setSyncSeason] = useState("2024-25");
+  const [syncOdds, setSyncOdds] = useState(false);
   const [syncStats, setSyncStats] = useState(false);
 
   const { data: competitions = [] } = useQuery(competitionsQueryOptions());
@@ -586,14 +586,34 @@ export function ExplorePage() {
               </span>
             </div>
 
+            {syncStatus?.account_status && (
+              <div className="rounded-lg border border-slate-800 bg-slate-950/70 px-3.5 py-2.5 text-xs font-mono flex flex-wrap items-center justify-between gap-2">
+                <div className="text-slate-300">
+                  Plan:{" "}
+                  <span className="text-emerald-400 font-semibold">
+                    {syncStatus.account_status.plan}
+                  </span>
+                </div>
+                <div className="text-slate-300">
+                  Daily Quota:{" "}
+                  <span className="text-white font-semibold">
+                    {syncStatus.account_status.requests_current} /{" "}
+                    {syncStatus.account_status.requests_limit_day}
+                  </span>{" "}
+                  used (
+                  <span className="text-emerald-400">
+                    {syncStatus.account_status.requests_remaining} remaining
+                  </span>
+                  )
+                </div>
+              </div>
+            )}
+
             <p className="text-xs text-slate-400 leading-relaxed">
-              Fetches <code>GET /fixtures</code> (and optionally{" "}
-              <code>GET /odds</code> & <code>GET /fixtures/statistics</code>) from{" "}
-              <code>https://v3.football.api-sports.io</code>. Completed matches
-              (status <code>FT</code>) are reconciled with existing CSV team names
-              via <code>team_aliases</code> and stored in <code>matches</code>;
-              unplayed fixtures (status <code>NS</code>) are stored in{" "}
-              <code>scheduled_fixtures</code>.
+              Fetches <code>GET /fixtures</code> (1 req/season) and optionally{" "}
+              <code>GET /odds</code> (up to 2 pages, skipped if no upcoming
+              fixtures) & <code>GET /fixtures/statistics</code> (capped at 5
+              new matches/run to protect 100 req/day free-tier quotas).
             </p>
 
             <div className="grid grid-cols-2 gap-3 pt-2">
@@ -695,7 +715,11 @@ export function ExplorePage() {
                   Existing FT: {triggerSync.data.existing_completed_matches} •
                   Upcoming Fixtures:{" "}
                   {triggerSync.data.upserted_scheduled_fixtures} • Odds:{" "}
-                  {triggerSync.data.synced_odds_records}
+                  {triggerSync.data.synced_odds_records} • Requests Used:{" "}
+                  {triggerSync.data.requests_used}
+                  {triggerSync.data.requests_remaining !== null &&
+                    triggerSync.data.requests_remaining !== undefined &&
+                    ` (${triggerSync.data.requests_remaining} left today)`}
                 </div>
               </div>
             )}

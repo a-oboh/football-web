@@ -170,6 +170,8 @@ export interface TriggerSyncInput {
   season_name: string;
   include_odds: boolean;
   include_statistics_for_new: boolean;
+  max_stats_requests?: number;
+  max_odds_pages?: number;
 }
 
 export function useTriggerApiFootballSyncMutation() {

@@ -14,9 +14,15 @@ import {
 import { overviewQueryOptions } from "../../queries";
 
 export function OverviewPage() {
-  const { data: overview, isLoading } = useQuery(overviewQueryOptions());
+  const {
+    data: overview,
+    isLoading,
+    isError,
+    error,
+    refetch,
+  } = useQuery(overviewQueryOptions());
 
-  if (isLoading || !overview) {
+  if (isLoading) {
     return (
       <div className="grid grid-cols-1 gap-4 md:grid-cols-4 animate-pulse">
         {Array.from({ length: 4 }).map((_, idx) => (
@@ -25,6 +31,28 @@ export function OverviewPage() {
             className="h-28 rounded-xl border border-slate-800 bg-slate-900/60"
           />
         ))}
+      </div>
+    );
+  }
+
+  if (isError || !overview) {
+    return (
+      <div className="rounded-2xl border border-rose-500/30 bg-rose-500/10 p-6 space-y-3">
+        <div className="text-base font-semibold text-rose-200">
+          Unable to load corpus overview from backend API
+        </div>
+        <p className="text-xs font-mono text-rose-300/90">
+          {error instanceof Error
+            ? error.message
+            : "Verify the FastAPI server is running on http://127.0.0.1:8000 and database migrations are up to date (uv run alembic upgrade head)."}
+        </p>
+        <button
+          type="button"
+          onClick={() => refetch()}
+          className="inline-flex items-center gap-2 rounded-lg border border-rose-400/40 bg-rose-500/20 px-3.5 py-1.5 text-xs font-medium text-rose-100 hover:bg-rose-500/30 transition cursor-pointer"
+        >
+          Retry
+        </button>
       </div>
     );
   }
