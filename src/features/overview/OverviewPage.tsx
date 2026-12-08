@@ -168,15 +168,21 @@ export function OverviewPage() {
             {overview.upcoming_fixtures}
           </div>
           <div className="mt-1 text-[11px] text-slate-500">
-            api-football.com:{" "}
+            Live Sync:{" "}
             <span
               className={
-                overview.api_football_configured
+                overview.football_data_configured
                   ? "text-emerald-400"
-                  : "text-amber-400"
+                  : overview.api_football_configured
+                    ? "text-sky-400"
+                    : "text-amber-400"
               }
             >
-              {overview.api_football_configured ? "Connected" : "CSV Mode"}
+              {overview.football_data_configured
+                ? "football-data.org"
+                : overview.api_football_configured
+                  ? "api-football.com"
+                  : "CSV Mode"}
             </span>
           </div>
         </div>
@@ -299,13 +305,13 @@ export function OverviewPage() {
           <div className="space-y-2">
             <div className="flex items-center gap-2 text-sm font-semibold text-amber-300">
               <Globe className="h-4 w-4" />
-              <span>Dual Ingestion: CSV + api-football.com</span>
+              <span>Multi-Source Ingestion: football-data.org + CSV</span>
             </div>
             <p className="text-xs text-slate-400 leading-relaxed">
-              Combines multi-decade historical CSV archives with live{" "}
-              <code className="text-slate-300">v3.football.api-sports.io</code>{" "}
-              fixture & odds synchronization using canonical team alias
-              resolution.
+              Combines historical CSV archives with live{" "}
+              <code className="text-slate-300">api.football-data.org/v4</code>{" "}
+              (and optional <code>api-football.com</code> fallback) fixture
+              synchronization using canonical team alias resolution.
             </p>
           </div>
           <Link

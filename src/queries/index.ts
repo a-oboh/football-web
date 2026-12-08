@@ -2,10 +2,10 @@ import { queryOptions, useMutation, useQueryClient } from "@tanstack/react-query
 import { z } from "zod";
 import { apiGet, apiPost } from "../lib/api-client";
 import {
-  ApiFootballSyncResponseSchema,
   CompetitionItemSchema,
   EvaluationResponseSchema,
   HealthResponseSchema,
+  LiveSyncResponseSchema,
   MatchDetailSchema,
   ModelMetadataSchema,
   OverviewResponseSchema,
@@ -168,20 +168,22 @@ export function useCreateEvaluationMutation() {
 export interface TriggerSyncInput {
   competition_code: string;
   season_name: string;
+  provider?: "auto" | "football-data" | "api-football";
   include_odds: boolean;
   include_statistics_for_new: boolean;
   max_stats_requests?: number;
   max_odds_pages?: number;
 }
 
-export function useTriggerApiFootballSyncMutation() {
+export function useTriggerLiveSyncMutation() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: (payload: TriggerSyncInput) =>
-      apiPost("/api/v1/sync/api-football", payload, ApiFootballSyncResponseSchema),
+      apiPost("/api/v1/sync", payload, LiveSyncResponseSchema),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["overview"] });
       queryClient.invalidateQueries({ queryKey: ["competitions"] });
+      queryClient.invalidateQueries({ queryKey: ["teams"] });
       queryClient.invalidateQueries({ queryKey: ["matches"] });
       queryClient.invalidateQueries({ queryKey: ["upcoming-fixtures"] });
       queryClient.invalidateQueries({ queryKey: ["sync-status"] });

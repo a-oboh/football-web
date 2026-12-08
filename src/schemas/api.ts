@@ -5,6 +5,10 @@ export const HealthResponseSchema = z.object({
   database: z.string(),
   model_version: z.string(),
   api_football_configured: z.boolean(),
+  football_data_configured: z.boolean().default(false),
+  primary_sync_provider: z
+    .enum(["football-data", "api-football", "none"])
+    .default("none"),
   timestamp: z.string(),
 });
 export type HealthResponse = z.infer<typeof HealthResponseSchema>;
@@ -15,6 +19,7 @@ export const CompetitionItemSchema = z.object({
   seasons: z.array(z.string()),
   match_count: z.number().default(0),
   api_football_id: z.number().nullable().optional(),
+  football_data_code: z.string().nullable().optional(),
   country: z.string().nullable().optional(),
   logo_url: z.string().nullable().optional(),
 });
@@ -45,6 +50,10 @@ export const OverviewResponseSchema = z.object({
   competitions: z.array(CompetitionItemSchema),
   active_model: ModelMetadataSchema,
   api_football_configured: z.boolean(),
+  football_data_configured: z.boolean().default(false),
+  primary_sync_provider: z
+    .enum(["football-data", "api-football", "none"])
+    .default("none"),
 });
 export type OverviewResponse = z.infer<typeof OverviewResponseSchema>;
 
@@ -137,7 +146,8 @@ export type MatchDetail = z.infer<typeof MatchDetailSchema>;
 
 export const ScheduledFixtureSchema = z.object({
   id: z.number(),
-  api_football_fixture_id: z.number(),
+  api_football_fixture_id: z.number().nullable().optional(),
+  football_data_match_id: z.number().nullable().optional(),
   competition_code: z.string(),
   competition_name: z.string(),
   season_name: z.string(),
@@ -355,13 +365,18 @@ export const ApiFootballAccountStatusSchema = z.object({
 export type ApiFootballAccountStatus = z.infer<typeof ApiFootballAccountStatusSchema>;
 
 export const SyncStatusResponseSchema = z.object({
+  football_data_configured: z.boolean().default(false),
   api_football_configured: z.boolean(),
+  primary_sync_provider: z
+    .enum(["football-data", "api-football", "none"])
+    .default("none"),
   account_status: ApiFootballAccountStatusSchema.nullable().optional(),
   supported_leagues: z.array(
     z.object({
       code: z.string(),
       name: z.string(),
-      api_football_id: z.number(),
+      football_data_code: z.string().nullable().optional(),
+      api_football_id: z.number().nullable().optional(),
       country: z.string(),
     })
   ),
@@ -380,6 +395,25 @@ export const SyncStatusResponseSchema = z.object({
   ),
 });
 export type SyncStatusResponse = z.infer<typeof SyncStatusResponseSchema>;
+
+export const LiveSyncResponseSchema = z.object({
+  provider: z.enum(["football-data", "api-football"]),
+  competition_code: z.string(),
+  season_name: z.string(),
+  season_year: z.number(),
+  external_competition_id: z.string(),
+  created_completed_matches: z.number(),
+  existing_completed_matches: z.number(),
+  upserted_scheduled_fixtures: z.number(),
+  synced_odds_records: z.number().default(0),
+  requests_remaining: z.number().nullable().optional(),
+  requests_used: z.number().default(0),
+  stats_fetched: z.number().default(0),
+  stats_skipped_due_to_budget: z.number().default(0),
+  fallback_used: z.boolean().default(false),
+  fallback_reason: z.string().nullable().optional(),
+});
+export type LiveSyncResponse = z.infer<typeof LiveSyncResponseSchema>;
 
 export const ApiFootballSyncResponseSchema = z.object({
   competition_code: z.string(),

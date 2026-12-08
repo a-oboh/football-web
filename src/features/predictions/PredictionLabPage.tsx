@@ -430,7 +430,7 @@ export function PredictionLabPage() {
               {mode === "upcoming" && (
                 <div className="lg:col-span-9">
                   <label className="block text-xs font-medium text-emerald-300 mb-1.5">
-                    Select Upcoming Synced Fixture (from api-football.com)
+                    Select Upcoming Synced Fixture (football-data.org / api-football.com)
                   </label>
                   <form.Field name="fixtureId">
                     {(field) => (

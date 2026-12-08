@@ -24,21 +24,30 @@ import {
   matchesQueryOptions,
   syncStatusQueryOptions,
   upcomingFixturesQueryOptions,
-  useTriggerApiFootballSyncMutation,
+  useTriggerLiveSyncMutation,
 } from "../../queries";
 import type { MatchSummary } from "../../schemas/api";
 import { formatOdds } from "../../lib/formatters";
 
 const columnHelper = createColumnHelper<MatchSummary>();
 
+function getDefaultFootballSeason(now: Date = new Date()): string {
+  const year = now.getFullYear();
+  const startYear = now.getMonth() >= 6 ? year : year - 1;
+  return `${startYear}-${String((startYear + 1) % 100).padStart(2, "0")}`;
+}
+
 export function ExplorePage() {
   const search = useSearch({ from: "/explore" });
   const navigate = useNavigate({ from: "/explore" });
   const [selectedMatchId, setSelectedMatchId] = useState<number | null>(null);
 
-  // Sync trigger state (conservative defaults for 100 req/day free tier)
+  // Sync trigger state (football-data.org primary with api-football.com fallback)
   const [syncComp, setSyncComp] = useState("EPL");
-  const [syncSeason, setSyncSeason] = useState("2024-25");
+  const [syncSeason, setSyncSeason] = useState(() => getDefaultFootballSeason());
+  const [syncProvider, setSyncProvider] = useState<
+    "auto" | "football-data" | "api-football"
+  >("auto");
   const [syncOdds, setSyncOdds] = useState(false);
   const [syncStats, setSyncStats] = useState(false);
 
@@ -64,7 +73,7 @@ export function ExplorePage() {
   );
 
   const { data: syncStatus } = useQuery(syncStatusQueryOptions());
-  const triggerSync = useTriggerApiFootballSyncMutation();
+  const triggerSync = useTriggerLiveSyncMutation();
 
   const { data: matchDetail, isLoading: loadingDetail } = useQuery(
     matchDetailQueryOptions(selectedMatchId)
@@ -216,7 +225,7 @@ export function ExplorePage() {
         <div>
           <div className="inline-flex items-center gap-2 text-xs font-mono uppercase tracking-wider text-emerald-400 mb-1">
             <Database className="h-3.5 w-3.5" />
-            <span>Canonical PostgreSQL Corpus & Live API-Football Feed</span>
+            <span>Canonical PostgreSQL Corpus & Live API Feed</span>
           </div>
           <h1 className="text-2xl font-bold text-slate-100">
             Explore Matches & Live Sync
@@ -231,7 +240,7 @@ export function ExplorePage() {
                 id: "upcoming",
                 label: `Upcoming Fixtures (${upcomingFixtures.length})`,
               },
-              { id: "sync", label: "Live API Sync (api-football.com)" },
+              { id: "sync", label: "Live API Sync" },
             ] as const
           ).map((t) => (
             <button
@@ -483,11 +492,11 @@ export function ExplorePage() {
           <div className="flex items-center justify-between">
             <div>
               <h3 className="text-sm font-semibold text-slate-100">
-                Upcoming Scheduled Fixtures (Synced from api-football.com)
+                Upcoming Scheduled Fixtures
               </h3>
               <p className="text-xs text-slate-400">
-                Unplayed fixtures stored in <code>scheduled_fixtures</code> before
-                full-time completion.
+                Unplayed fixtures synced from football-data.org or api-football.com
+                and stored in <code>scheduled_fixtures</code> before completion.
               </p>
             </div>
           </div>
@@ -503,8 +512,8 @@ export function ExplorePage() {
                 No Upcoming Fixtures Synced Yet
               </div>
               <p className="text-xs text-slate-500 max-w-md mx-auto">
-                Switch to the <strong>Live API Sync (api-football.com)</strong> tab
-                to fetch upcoming fixtures and pre-match bookmaker odds.
+                Switch to the <strong>Live API Sync</strong> tab to fetch upcoming
+                fixtures and completed results.
               </p>
             </div>
           ) : (
@@ -562,35 +571,48 @@ export function ExplorePage() {
         </div>
       )}
 
-      {/* TAB 3: Live API-Football v3 Sync Panel */}
+      {/* TAB 3: Live API Sync Panel (football-data.org primary + API-Football fallback) */}
       {search.tab === "sync" && (
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
           <div className="lg:col-span-6 rounded-xl border border-slate-800 bg-slate-900/70 p-6 space-y-4">
-            <div className="flex items-center justify-between">
+            <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="flex items-center gap-2">
                 <Server className="h-4 w-4 text-emerald-400" />
                 <h3 className="text-sm font-semibold text-slate-100">
-                  Sync League Season from api-football.com (v3)
+                  Sync League Season (football-data.org / API-Football)
                 </h3>
               </div>
-              <span
-                className={`rounded-full px-2.5 py-0.5 text-[11px] font-mono ${
-                  syncStatus?.api_football_configured
-                    ? "bg-emerald-500/15 text-emerald-400 border border-emerald-500/30"
-                    : "bg-amber-500/15 text-amber-300 border border-amber-500/30"
-                }`}
-              >
-                {syncStatus?.api_football_configured
-                  ? "API_FOOTBALL_KEY Configured"
-                  : "API_FOOTBALL_KEY Not Set in .env"}
-              </span>
+              <div className="flex flex-wrap items-center gap-1.5">
+                <span
+                  className={`rounded-full px-2.5 py-0.5 text-[11px] font-mono ${
+                    syncStatus?.football_data_configured
+                      ? "bg-emerald-500/15 text-emerald-400 border border-emerald-500/30"
+                      : "bg-amber-500/15 text-amber-300 border border-amber-500/30"
+                  }`}
+                >
+                  {syncStatus?.football_data_configured
+                    ? "football-data.org Ready"
+                    : "FOOTBALL_DATA_API_KEY Not Set"}
+                </span>
+                <span
+                  className={`rounded-full px-2.5 py-0.5 text-[11px] font-mono ${
+                    syncStatus?.api_football_configured
+                      ? "bg-sky-500/15 text-sky-300 border border-sky-500/30"
+                      : "bg-slate-800 text-slate-400 border border-slate-700"
+                  }`}
+                >
+                  {syncStatus?.api_football_configured
+                    ? "API-Football Fallback Ready"
+                    : "API-Football Not Set"}
+                </span>
+              </div>
             </div>
 
             {syncStatus?.account_status && (
               <div className="rounded-lg border border-slate-800 bg-slate-950/70 px-3.5 py-2.5 text-xs font-mono flex flex-wrap items-center justify-between gap-2">
                 <div className="text-slate-300">
-                  Plan:{" "}
-                  <span className="text-emerald-400 font-semibold">
+                  API-Football Plan:{" "}
+                  <span className="text-sky-400 font-semibold">
                     {syncStatus.account_status.plan}
                   </span>
                 </div>
@@ -610,13 +632,33 @@ export function ExplorePage() {
             )}
 
             <p className="text-xs text-slate-400 leading-relaxed">
-              Fetches <code>GET /fixtures</code> (1 req/season) and optionally{" "}
-              <code>GET /odds</code> (up to 2 pages, skipped if no upcoming
-              fixtures) & <code>GET /fixtures/statistics</code> (capped at 5
-              new matches/run to protect 100 req/day free-tier quotas).
+              Primary provider <code>football-data.org (v4)</code> fetches all
+              completed and upcoming matches for the selected season in 1 request
+              (10 req/min free tier, supports current seasons). In{" "}
+              <code>Auto</code> mode, falls back to <code>api-football.com (v3)</code>{" "}
+              if unavailable.
             </p>
 
-            <div className="grid grid-cols-2 gap-3 pt-2">
+            <div className="grid grid-cols-1 gap-3 pt-2 sm:grid-cols-3">
+              <div>
+                <label className="block text-xs text-slate-400 mb-1">
+                  Provider
+                </label>
+                <select
+                  value={syncProvider}
+                  onChange={(e) =>
+                    setSyncProvider(
+                      e.target.value as "auto" | "football-data" | "api-football"
+                    )
+                  }
+                  className="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-xs text-slate-100"
+                >
+                  <option value="auto">Auto (football-data → fallback)</option>
+                  <option value="football-data">football-data.org (v4)</option>
+                  <option value="api-football">api-football.com (v3)</option>
+                </select>
+              </div>
+
               <div>
                 <label className="block text-xs text-slate-400 mb-1">
                   Competition
@@ -628,7 +670,8 @@ export function ExplorePage() {
                 >
                   {(syncStatus?.supported_leagues ?? []).map((l) => (
                     <option key={l.code} value={l.code}>
-                      {l.name} ({l.code} — API ID #{l.api_football_id})
+                      {l.name} ({l.football_data_code ?? l.code}
+                      {l.api_football_id ? ` / #${l.api_football_id}` : ""})
                     </option>
                   ))}
                 </select>
@@ -636,7 +679,7 @@ export function ExplorePage() {
 
               <div>
                 <label className="block text-xs text-slate-400 mb-1">
-                  Canonical Season (e.g. 2025-26)
+                  Canonical Season (e.g. 2026-27)
                 </label>
                 <input
                   type="text"
@@ -647,27 +690,31 @@ export function ExplorePage() {
               </div>
             </div>
 
-            <div className="flex flex-wrap items-center gap-5 pt-1 text-xs text-slate-300">
-              <label className="inline-flex items-center gap-2 cursor-pointer">
-                <input
-                  type="checkbox"
-                  checked={syncOdds}
-                  onChange={(e) => setSyncOdds(e.target.checked)}
-                  className="rounded border-slate-700"
-                />
-                <span>Include Pre-Match Bookmaker Odds (/odds)</span>
-              </label>
+            {syncProvider !== "football-data" && (
+              <div className="flex flex-wrap items-center gap-5 pt-1 text-xs text-slate-300">
+                <label className="inline-flex items-center gap-2 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={syncOdds}
+                    onChange={(e) => setSyncOdds(e.target.checked)}
+                    className="rounded border-slate-700"
+                  />
+                  <span>API-Football: Include Pre-Match Odds (/odds)</span>
+                </label>
 
-              <label className="inline-flex items-center gap-2 cursor-pointer">
-                <input
-                  type="checkbox"
-                  checked={syncStats}
-                  onChange={(e) => setSyncStats(e.target.checked)}
-                  className="rounded border-slate-700"
-                />
-                <span>Include New Match Statistics (/fixtures/statistics)</span>
-              </label>
-            </div>
+                <label className="inline-flex items-center gap-2 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={syncStats}
+                    onChange={(e) => setSyncStats(e.target.checked)}
+                    className="rounded border-slate-700"
+                  />
+                  <span>
+                    API-Football: Include Match Stats (/fixtures/statistics)
+                  </span>
+                </label>
+              </div>
+            )}
 
             <button
               type="button"
@@ -676,6 +723,7 @@ export function ExplorePage() {
                 triggerSync.mutate({
                   competition_code: syncComp,
                   season_name: syncSeason,
+                  provider: syncProvider,
                   include_odds: syncOdds,
                   include_statistics_for_new: syncStats,
                 })
@@ -685,12 +733,12 @@ export function ExplorePage() {
               {triggerSync.isPending ? (
                 <>
                   <Loader2 className="h-4 w-4 animate-spin" />
-                  Syncing from v3.football.api-sports.io...
+                  Syncing {syncComp} {syncSeason}...
                 </>
               ) : (
                 <>
                   <RefreshCw className="h-4 w-4" />
-                  Run API-Football Sync Now
+                  Run Live Sync Now
                 </>
               )}
             </button>
@@ -707,19 +755,27 @@ export function ExplorePage() {
               <div className="rounded-lg border border-emerald-500/30 bg-emerald-500/10 p-3 text-xs text-emerald-200 font-mono space-y-1">
                 <div className="flex items-center gap-1.5 font-sans font-semibold text-emerald-300">
                   <CheckCircle2 className="h-4 w-4" />
-                  Sync Completed ({triggerSync.data.competition_code}{" "}
+                  Sync Completed via {triggerSync.data.provider} (
+                  {triggerSync.data.competition_code}{" "}
                   {triggerSync.data.season_name})
                 </div>
+                {triggerSync.data.fallback_used &&
+                  triggerSync.data.fallback_reason && (
+                    <div className="text-[11px] text-amber-300 font-sans">
+                      Fallback triggered: {triggerSync.data.fallback_reason}
+                    </div>
+                  )}
                 <div>
                   New FT Matches: {triggerSync.data.created_completed_matches} •
                   Existing FT: {triggerSync.data.existing_completed_matches} •
                   Upcoming Fixtures:{" "}
-                  {triggerSync.data.upserted_scheduled_fixtures} • Odds:{" "}
-                  {triggerSync.data.synced_odds_records} • Requests Used:{" "}
-                  {triggerSync.data.requests_used}
+                  {triggerSync.data.upserted_scheduled_fixtures}
+                  {(triggerSync.data.synced_odds_records ?? 0) > 0 &&
+                    ` • Odds: ${triggerSync.data.synced_odds_records}`}{" "}
+                  • Requests Used: {triggerSync.data.requests_used}
                   {triggerSync.data.requests_remaining !== null &&
                     triggerSync.data.requests_remaining !== undefined &&
-                    ` (${triggerSync.data.requests_remaining} left today)`}
+                    ` (${triggerSync.data.requests_remaining} remaining)`}
                 </div>
               </div>
             )}
@@ -731,7 +787,7 @@ export function ExplorePage() {
             </h3>
             {(syncStatus?.recent_logs ?? []).length === 0 ? (
               <div className="text-xs text-slate-500 py-8 text-center">
-                No API-Football sync runs logged yet.
+                No live API sync runs logged yet.
               </div>
             ) : (
               <div className="space-y-2">
@@ -741,6 +797,9 @@ export function ExplorePage() {
                     className="rounded-lg border border-slate-800 bg-slate-950/60 p-3 text-xs font-mono flex items-center justify-between"
                   >
                     <div>
+                      <span className="rounded bg-slate-800 px-1.5 py-0.5 text-[10px] text-sky-300 mr-1.5">
+                        {log.provider}
+                      </span>
                       <span className="text-emerald-400 font-semibold">
                         {log.competition_code} {log.season_name}
                       </span>{" "}
