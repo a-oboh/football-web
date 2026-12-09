@@ -35,6 +35,7 @@ import type {
   EvaluationResponse,
 } from "../../schemas/api";
 import { formatMetric, formatPct, formatXg } from "../../lib/formatters";
+import { SHOW_INTERNAL_DETAILS } from "../../lib/config";
 
 const columnHelper = createColumnHelper<EvaluatedMatchPrediction>();
 
@@ -251,12 +252,14 @@ export function EvaluationResultView({
               {evaluation.evaluation_seasons.join(", ")} (N={m.matches})
             </strong>
           </span>
-          <span className="text-slate-500">
-            Snapshot:{" "}
-            <code className="text-slate-400">
-              {evaluation.data_snapshot_hash.slice(0, 10)}
-            </code>
-          </span>
+          {SHOW_INTERNAL_DETAILS && (
+            <span className="text-slate-500">
+              Snapshot:{" "}
+              <code className="text-slate-400">
+                {evaluation.data_snapshot_hash.slice(0, 10)}
+              </code>
+            </span>
+          )}
         </div>
 
         <button
@@ -267,14 +270,14 @@ export function EvaluationResultView({
           {copiedLink ? (
             <>
               <Check className="h-3.5 w-3.5 text-emerald-400" />
-              Copied Evaluation Link
+              Copied Share Link
             </>
           ) : (
             <>
               <Copy className="h-3.5 w-3.5 text-slate-400" />
-              {evaluation.slug
+              {SHOW_INTERNAL_DETAILS && evaluation.slug
                 ? `Share Evaluation (${evaluation.slug})`
-                : "Copy Link"}
+                : "Share Report"}
             </>
           )}
         </button>
@@ -290,7 +293,9 @@ export function EvaluationResultView({
             {m.matches}
           </div>
           <div className="mt-1 text-xs text-slate-400 font-mono">
-            Mean Grid Mass: {formatPct(m.mean_probability_mass, 2)}
+            {SHOW_INTERNAL_DETAILS
+              ? `Mean Grid Mass: ${formatPct(m.mean_probability_mass, 2)}`
+              : "Matches tested out-of-sample"}
           </div>
         </div>
 
@@ -547,8 +552,9 @@ export function EvaluationResultView({
               Chronological Walk-Forward Match Predictions ({m.matches})
             </h3>
             <p className="text-xs text-slate-400">
-              Every row was predicted strictly before its result was recorded into
-              the Sequential Poisson state.
+              {SHOW_INTERNAL_DETAILS
+                ? "Every row was predicted strictly before its result was recorded into the Sequential Poisson state."
+                : "Every match was predicted strictly before kickoff using only prior completed results."}
             </p>
           </div>
           <div className="relative">

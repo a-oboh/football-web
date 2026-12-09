@@ -12,6 +12,7 @@ import {
   TrendingUp,
 } from "lucide-react";
 import { overviewQueryOptions } from "../../queries";
+import { APP_STAGE, SHOW_INTERNAL_DETAILS } from "../../lib/config";
 
 export function OverviewPage() {
   const {
@@ -39,12 +40,22 @@ export function OverviewPage() {
     return (
       <div className="rounded-2xl border border-rose-500/30 bg-rose-500/10 p-6 space-y-3">
         <div className="text-base font-semibold text-rose-200">
-          Unable to load corpus overview from backend API
+          {SHOW_INTERNAL_DETAILS
+            ? "Unable to load corpus overview from backend API"
+            : "Unable to load match data right now"}
         </div>
-        <p className="text-xs font-mono text-rose-300/90">
-          {error instanceof Error
-            ? error.message
-            : "Verify the FastAPI server is running on http://127.0.0.1:8000 and database migrations are up to date (uv run alembic upgrade head)."}
+        <p
+          className={
+            SHOW_INTERNAL_DETAILS
+              ? "text-xs font-mono text-rose-300/90"
+              : "text-xs text-rose-200/80"
+          }
+        >
+          {SHOW_INTERNAL_DETAILS
+            ? error instanceof Error
+              ? error.message
+              : "Verify the FastAPI server is running on http://127.0.0.1:8000 and database migrations are up to date (uv run alembic upgrade head)."
+            : "We're having trouble connecting to the forecast service. Please try again in a moment."}
         </p>
         <button
           type="button"
@@ -63,21 +74,41 @@ export function OverviewPage() {
       <div className="rounded-2xl border border-slate-800 bg-gradient-to-br from-slate-900 via-slate-900/95 to-emerald-950/30 p-8">
         <div className="max-w-3xl space-y-4">
           <div className="inline-flex items-center gap-2 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-3 py-1 text-xs font-mono font-medium text-emerald-400">
-            <span>{overview.active_model.id}</span>
-            <span>•</span>
-            <span>v{overview.active_model.version}</span>
+            {SHOW_INTERNAL_DETAILS ? (
+              <>
+                <span>{overview.active_model.id}</span>
+                <span>•</span>
+                <span>v{overview.active_model.version}</span>
+              </>
+            ) : (
+              <span>Free Public {APP_STAGE}</span>
+            )}
           </div>
           <h1 className="text-3xl font-bold tracking-tight text-white sm:text-4xl">
-            Football Engine Lab
+            {SHOW_INTERNAL_DETAILS ? "Football Engine Lab" : "Football Engine"}
           </h1>
           <p className="text-base text-slate-300 leading-relaxed">
-            A public-facing quantitative football analytics laboratory. Explore{" "}
-            <span className="font-mono font-semibold text-white">
-              {overview.total_matches.toLocaleString()}
-            </span>{" "}
-            historical matches, inspect Sequential Poisson rate decompositions,
-            benchmark predictions against bookmaker odds with zero future data
-            leakage, and share reproducible experiments.
+            {SHOW_INTERNAL_DETAILS ? (
+              <>
+                A public-facing quantitative football analytics laboratory. Explore{" "}
+                <span className="font-mono font-semibold text-white">
+                  {overview.total_matches.toLocaleString()}
+                </span>{" "}
+                historical matches, inspect Sequential Poisson rate decompositions,
+                benchmark predictions against bookmaker odds with zero future data
+                leakage, and share reproducible experiments.
+              </>
+            ) : (
+              <>
+                A statistical research &amp; probability engine across{" "}
+                <span className="font-mono font-semibold text-white">
+                  {overview.total_matches.toLocaleString()}
+                </span>{" "}
+                matches. Explore expected goals, outcome probabilities, exact
+                scorelines, and transparent historical accuracy — then export
+                shareable match cards in one click.
+              </>
+            )}
           </p>
 
           <div className="flex flex-wrap items-center gap-3 pt-2">
@@ -86,7 +117,7 @@ export function OverviewPage() {
               className="inline-flex items-center gap-2 rounded-xl bg-emerald-600 px-5 py-2.5 text-sm font-semibold text-white shadow-lg shadow-emerald-950/50 hover:bg-emerald-500 transition"
             >
               <FlaskConical className="h-4 w-4" />
-              Open Prediction Lab
+              {SHOW_INTERNAL_DETAILS ? "Open Prediction Lab" : "Predict a Match"}
               <ArrowRight className="h-4 w-4" />
             </Link>
 
@@ -95,7 +126,9 @@ export function OverviewPage() {
               className="inline-flex items-center gap-2 rounded-xl border border-slate-700 bg-slate-800/80 px-5 py-2.5 text-sm font-medium text-slate-200 hover:bg-slate-800 transition"
             >
               <Activity className="h-4 w-4 text-sky-400" />
-              Run Walk-Forward Backtest
+              {SHOW_INTERNAL_DETAILS
+                ? "Run Walk-Forward Backtest"
+                : "Check Model Accuracy"}
             </Link>
 
             <Link
@@ -103,17 +136,17 @@ export function OverviewPage() {
               className="inline-flex items-center gap-2 rounded-xl border border-slate-800 bg-slate-950/60 px-4 py-2.5 text-sm font-medium text-slate-300 hover:text-white transition"
             >
               <Database className="h-4 w-4 text-amber-400" />
-              Browse Match Corpus
+              {SHOW_INTERNAL_DETAILS ? "Browse Match Corpus" : "Browse Matches"}
             </Link>
           </div>
         </div>
       </div>
 
-      {/* Live Corpus Metrics */}
+      {/* Live Metrics */}
       <div className="grid grid-cols-2 gap-4 md:grid-cols-5">
         <div className="rounded-xl border border-slate-800 bg-slate-900/70 p-5">
           <div className="text-xs uppercase tracking-wider text-slate-400">
-            Completed Matches
+            {SHOW_INTERNAL_DETAILS ? "Completed Matches" : "Matches Analyzed"}
           </div>
           <div className="mt-2 font-mono text-2xl font-bold text-slate-100">
             {overview.total_matches.toLocaleString()}
@@ -126,13 +159,17 @@ export function OverviewPage() {
 
         <div className="rounded-xl border border-slate-800 bg-slate-900/70 p-5">
           <div className="text-xs uppercase tracking-wider text-slate-400">
-            Competitions & Seasons
+            {SHOW_INTERNAL_DETAILS
+              ? "Competitions & Seasons"
+              : "Leagues & Seasons"}
           </div>
           <div className="mt-2 font-mono text-2xl font-bold text-emerald-400">
             {overview.total_competitions} / {overview.total_seasons}
           </div>
           <div className="mt-1 text-[11px] text-slate-500">
-            Canonical league tables
+            {SHOW_INTERNAL_DETAILS
+              ? "Canonical league tables"
+              : "Top European leagues"}
           </div>
         </div>
 
@@ -144,13 +181,15 @@ export function OverviewPage() {
             {overview.total_teams.toLocaleString()}
           </div>
           <div className="mt-1 text-[11px] text-slate-500">
-            Alias-reconciled entities
+            {SHOW_INTERNAL_DETAILS
+              ? "Alias-reconciled entities"
+              : "Multi-season club histories"}
           </div>
         </div>
 
         <div className="rounded-xl border border-slate-800 bg-slate-900/70 p-5">
           <div className="text-xs uppercase tracking-wider text-slate-400">
-            Bookmaker Odds Rows
+            {SHOW_INTERNAL_DETAILS ? "Bookmaker Odds Rows" : "Market Odds Tracked"}
           </div>
           <div className="mt-2 font-mono text-2xl font-bold text-amber-300">
             {overview.total_odds.toLocaleString()}
@@ -162,28 +201,36 @@ export function OverviewPage() {
 
         <div className="rounded-xl border border-slate-800 bg-slate-900/70 p-5">
           <div className="text-xs uppercase tracking-wider text-slate-400">
-            Upcoming Synced Fixtures
+            {SHOW_INTERNAL_DETAILS
+              ? "Upcoming Synced Fixtures"
+              : "Upcoming Fixtures"}
           </div>
           <div className="mt-2 font-mono text-2xl font-bold text-slate-100">
             {overview.upcoming_fixtures}
           </div>
           <div className="mt-1 text-[11px] text-slate-500">
-            Live Sync:{" "}
-            <span
-              className={
-                overview.football_data_configured
-                  ? "text-emerald-400"
-                  : overview.api_football_configured
-                    ? "text-sky-400"
-                    : "text-amber-400"
-              }
-            >
-              {overview.football_data_configured
-                ? "football-data.org"
-                : overview.api_football_configured
-                  ? "api-football.com"
-                  : "CSV Mode"}
-            </span>
+            {SHOW_INTERNAL_DETAILS ? (
+              <>
+                Live Sync:{" "}
+                <span
+                  className={
+                    overview.football_data_configured
+                      ? "text-emerald-400"
+                      : overview.api_football_configured
+                        ? "text-sky-400"
+                        : "text-amber-400"
+                  }
+                >
+                  {overview.football_data_configured
+                    ? "football-data.org"
+                    : overview.api_football_configured
+                      ? "api-football.com"
+                      : "CSV Mode"}
+                </span>
+              </>
+            ) : (
+              "Ready to forecast"
+            )}
           </div>
         </div>
       </div>
@@ -193,23 +240,32 @@ export function OverviewPage() {
         <div className="flex items-center justify-between">
           <div>
             <h2 className="text-lg font-bold text-slate-100">
-              Ingested Competitions & Season Coverage
+              {SHOW_INTERNAL_DETAILS
+                ? "Ingested Competitions & Season Coverage"
+                : "Supported Leagues & Seasons"}
             </h2>
             <p className="text-xs text-slate-400">
-              All statistics below reflect persisted database records. Click a
-              competition to launch the Prediction Lab or Walk-Forward Evaluator.
+              {SHOW_INTERNAL_DETAILS
+                ? "All statistics below reflect persisted database records. Click a competition to launch the Prediction Lab or Walk-Forward Evaluator."
+                : "Select any league below to forecast a fixture or review past season accuracy."}
             </p>
           </div>
         </div>
 
         {overview.competitions.length === 0 ? (
           <div className="rounded-xl border border-amber-500/30 bg-amber-500/5 p-6 text-sm text-amber-200">
-            No competitions ingested in PostgreSQL yet. Run{" "}
-            <code className="rounded bg-slate-900 px-2 py-0.5 font-mono text-xs">
-              uv run football-analytics bulk-ingest src/data/raw/epl
-              --competition-name "Premier League" --competition-code EPL
-            </code>{" "}
-            or trigger a sync from the Explore page.
+            {SHOW_INTERNAL_DETAILS ? (
+              <>
+                No competitions ingested in PostgreSQL yet. Run{" "}
+                <code className="rounded bg-slate-900 px-2 py-0.5 font-mono text-xs">
+                  uv run football-analytics bulk-ingest src/data/raw/epl
+                  --competition-name "Premier League" --competition-code EPL
+                </code>{" "}
+                or trigger a sync from the Explore page.
+              </>
+            ) : (
+              "No leagues are available yet. Please check back shortly."
+            )}
           </div>
         ) : (
           <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
@@ -279,25 +335,37 @@ export function OverviewPage() {
         )}
       </div>
 
-      {/* Methodology & Architectural Principles Summary */}
+      {/* Feature Highlights / Methodology Summary */}
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
         <div className="rounded-xl border border-slate-800 bg-slate-900/70 p-5 space-y-2">
           <div className="flex items-center gap-2 text-sm font-semibold text-emerald-400">
             <ShieldCheck className="h-4 w-4" />
-            <span>Zero Data Leakage Guarantee</span>
+            <span>
+              {SHOW_INTERNAL_DETAILS
+                ? "Zero Data Leakage Guarantee"
+                : "No Hindsight Bias"}
+            </span>
           </div>
           <p className="text-xs text-slate-400 leading-relaxed">
-            {overview.active_model.data_leakage_policy}
+            {SHOW_INTERNAL_DETAILS
+              ? overview.active_model.data_leakage_policy
+              : "Every historical test and replay only uses matches played before kickoff, so accuracy numbers reflect true pre-match performance."}
           </p>
         </div>
 
         <div className="rounded-xl border border-slate-800 bg-slate-900/70 p-5 space-y-2">
           <div className="flex items-center gap-2 text-sm font-semibold text-sky-400">
             <Layers className="h-4 w-4" />
-            <span>Explainable Rate Decomposition</span>
+            <span>
+              {SHOW_INTERNAL_DETAILS
+                ? "Explainable Rate Decomposition"
+                : "Transparent Match Breakdown"}
+            </span>
           </div>
           <p className="text-xs text-slate-400 leading-relaxed">
-            {overview.active_model.description}
+            {SHOW_INTERNAL_DETAILS
+              ? overview.active_model.description
+              : "Inspect expected goals, home and away attack/defense strength, exact scoreline heatmaps, and fair odds for every matchup."}
           </p>
         </div>
 
@@ -305,13 +373,25 @@ export function OverviewPage() {
           <div className="space-y-2">
             <div className="flex items-center gap-2 text-sm font-semibold text-amber-300">
               <Globe className="h-4 w-4" />
-              <span>Multi-Source Ingestion: football-data.org + CSV</span>
+              <span>
+                {SHOW_INTERNAL_DETAILS
+                  ? "Multi-Source Ingestion: football-data.org + CSV"
+                  : "Shareable Forecasts & Market Benchmarks"}
+              </span>
             </div>
             <p className="text-xs text-slate-400 leading-relaxed">
-              Combines historical CSV archives with live{" "}
-              <code className="text-slate-300">api.football-data.org/v4</code>{" "}
-              (and optional <code>api-football.com</code> fallback) fixture
-              synchronization using canonical team alias resolution.
+              {SHOW_INTERNAL_DETAILS ? (
+                <>
+                  Combines historical CSV archives with live{" "}
+                  <code className="text-slate-300">
+                    api.football-data.org/v4
+                  </code>{" "}
+                  (and optional <code>api-football.com</code> fallback) fixture
+                  synchronization using canonical team alias resolution.
+                </>
+              ) : (
+                "Compare model probabilities against market odds across top European leagues and export clean social cards with shareable permalinks."
+              )}
             </p>
           </div>
           <Link
@@ -319,7 +399,9 @@ export function OverviewPage() {
             className="inline-flex items-center gap-1.5 text-xs font-semibold text-emerald-400 hover:underline"
           >
             <BookOpen className="h-3.5 w-3.5" />
-            Read Full Model Specification & Limitations
+            {SHOW_INTERNAL_DETAILS
+              ? "Read Full Model Specification & Limitations"
+              : "See How Predictions Work"}
           </Link>
         </div>
       </div>

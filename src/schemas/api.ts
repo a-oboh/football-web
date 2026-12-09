@@ -430,3 +430,10 @@ export const ApiFootballSyncResponseSchema = z.object({
   stats_skipped_due_to_budget: z.number().default(0),
 });
 export type ApiFootballSyncResponse = z.infer<typeof ApiFootballSyncResponseSchema>;
+
+export const FeedbackResponseSchema = z.object({
+  id: z.number(),
+  status: z.literal("received"),
+  message: z.string(),
+});
+export type FeedbackResponse = z.infer<typeof FeedbackResponseSchema>;

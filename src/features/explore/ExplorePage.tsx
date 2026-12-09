@@ -28,6 +28,7 @@ import {
 } from "../../queries";
 import type { MatchSummary } from "../../schemas/api";
 import { formatOdds } from "../../lib/formatters";
+import { SHOW_INTERNAL_DETAILS } from "../../lib/config";
 
 const columnHelper = createColumnHelper<MatchSummary>();
 
@@ -72,7 +73,12 @@ export function ExplorePage() {
     upcomingFixturesQueryOptions(search.competition, search.season)
   );
 
-  const { data: syncStatus } = useQuery(syncStatusQueryOptions());
+  const activeTab =
+    !SHOW_INTERNAL_DETAILS && search.tab === "sync" ? "completed" : search.tab;
+
+  const { data: syncStatus } = useQuery(
+    syncStatusQueryOptions(SHOW_INTERNAL_DETAILS)
+  );
   const triggerSync = useTriggerLiveSyncMutation();
 
   const { data: matchDetail, isLoading: loadingDetail } = useQuery(
@@ -225,23 +231,36 @@ export function ExplorePage() {
         <div>
           <div className="inline-flex items-center gap-2 text-xs font-mono uppercase tracking-wider text-emerald-400 mb-1">
             <Database className="h-3.5 w-3.5" />
-            <span>Canonical PostgreSQL Corpus & Live API Feed</span>
+            <span>
+              {SHOW_INTERNAL_DETAILS
+                ? "Canonical PostgreSQL Corpus & Live API Feed"
+                : "Match Archive & Upcoming Schedule"}
+            </span>
           </div>
           <h1 className="text-2xl font-bold text-slate-100">
-            Explore Matches & Live Sync
+            {SHOW_INTERNAL_DETAILS
+              ? "Explore Matches & Live Sync"
+              : "Explore Matches & Fixtures"}
           </h1>
         </div>
 
         <div className="inline-flex rounded-xl border border-slate-800 bg-slate-900 p-1">
-          {(
-            [
-              { id: "completed", label: "Completed Matches" },
-              {
-                id: "upcoming",
-                label: `Upcoming Fixtures (${upcomingFixtures.length})`,
-              },
-              { id: "sync", label: "Live API Sync" },
-            ] as const
+          {(SHOW_INTERNAL_DETAILS
+            ? ([
+                { id: "completed", label: "Completed Matches" },
+                {
+                  id: "upcoming",
+                  label: `Upcoming Fixtures (${upcomingFixtures.length})`,
+                },
+                { id: "sync", label: "Live API Sync" },
+              ] as const)
+            : ([
+                { id: "completed", label: "Completed Matches" },
+                {
+                  id: "upcoming",
+                  label: `Upcoming Fixtures (${upcomingFixtures.length})`,
+                },
+              ] as const)
           ).map((t) => (
             <button
               key={t.id}
@@ -253,7 +272,7 @@ export function ExplorePage() {
                 })
               }
               className={`rounded-lg px-3.5 py-1.5 text-xs font-semibold transition ${
-                search.tab === t.id
+                activeTab === t.id
                   ? "bg-emerald-600 text-white"
                   : "text-slate-400 hover:text-slate-200"
               }`}
@@ -265,7 +284,7 @@ export function ExplorePage() {
       </div>
 
       {/* TAB 1: Completed Historical Matches */}
-      {search.tab === "completed" && (
+      {activeTab === "completed" && (
         <div className="space-y-4">
           {/* Filter Bar */}
           <div className="grid grid-cols-1 gap-3 rounded-xl border border-slate-800 bg-slate-900/75 p-4 md:grid-cols-5">
@@ -486,8 +505,8 @@ export function ExplorePage() {
         </div>
       )}
 
-      {/* TAB 2: Upcoming Scheduled Fixtures (api-football.com) */}
-      {search.tab === "upcoming" && (
+      {/* TAB 2: Upcoming Scheduled Fixtures */}
+      {activeTab === "upcoming" && (
         <div className="rounded-xl border border-slate-800 bg-slate-900/70 p-6 space-y-4">
           <div className="flex items-center justify-between">
             <div>
@@ -495,8 +514,15 @@ export function ExplorePage() {
                 Upcoming Scheduled Fixtures
               </h3>
               <p className="text-xs text-slate-400">
-                Unplayed fixtures synced from football-data.org or api-football.com
-                and stored in <code>scheduled_fixtures</code> before completion.
+                {SHOW_INTERNAL_DETAILS ? (
+                  <>
+                    Unplayed fixtures synced from football-data.org or
+                    api-football.com and stored in{" "}
+                    <code>scheduled_fixtures</code> before completion.
+                  </>
+                ) : (
+                  "Scheduled upcoming matches ready to forecast."
+                )}
               </p>
             </div>
           </div>
@@ -509,11 +535,19 @@ export function ExplorePage() {
             <div className="rounded-lg border border-dashed border-slate-800 p-10 text-center space-y-2">
               <Calendar className="h-7 w-7 text-slate-500 mx-auto" />
               <div className="text-sm font-medium text-slate-300">
-                No Upcoming Fixtures Synced Yet
+                {SHOW_INTERNAL_DETAILS
+                  ? "No Upcoming Fixtures Synced Yet"
+                  : "No Upcoming Fixtures Available Yet"}
               </div>
               <p className="text-xs text-slate-500 max-w-md mx-auto">
-                Switch to the <strong>Live API Sync</strong> tab to fetch upcoming
-                fixtures and completed results.
+                {SHOW_INTERNAL_DETAILS ? (
+                  <>
+                    Switch to the <strong>Live API Sync</strong> tab to fetch
+                    upcoming fixtures and completed results.
+                  </>
+                ) : (
+                  "Upcoming match schedules will appear here ahead of the next matchday. You can still forecast any matchup in Predict."
+                )}
               </p>
             </div>
           ) : (
@@ -571,8 +605,8 @@ export function ExplorePage() {
         </div>
       )}
 
-      {/* TAB 3: Live API Sync Panel (football-data.org primary + API-Football fallback) */}
-      {search.tab === "sync" && (
+      {/* TAB 3: Live API Sync Panel (dev/internal only) */}
+      {SHOW_INTERNAL_DETAILS && activeTab === "sync" && (
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
           <div className="lg:col-span-6 rounded-xl border border-slate-800 bg-slate-900/70 p-6 space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-2">
@@ -834,10 +868,14 @@ export function ExplorePage() {
             <div className="flex items-center justify-between border-b border-slate-800 pb-3">
               <div>
                 <span className="text-xs font-mono uppercase text-emerald-400">
-                  Match Record #{selectedMatchId}
+                  {SHOW_INTERNAL_DETAILS
+                    ? `Match Record #${selectedMatchId}`
+                    : "Match Summary"}
                 </span>
                 <h3 className="text-lg font-bold text-white">
-                  Historical Match Inspector
+                  {SHOW_INTERNAL_DETAILS
+                    ? "Historical Match Inspector"
+                    : "Match Details"}
                 </h3>
               </div>
               <button

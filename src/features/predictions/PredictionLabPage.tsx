@@ -20,6 +20,7 @@ import {
 } from "../../queries";
 import { PredictionResultView } from "./PredictionResultView";
 import type { PredictionResponse } from "../../schemas/api";
+import { SHOW_INTERNAL_DETAILS } from "../../lib/config";
 
 export function PredictionLabPage() {
   const search = useSearch({ from: "/predict" });
@@ -189,12 +190,19 @@ export function PredictionLabPage() {
         <div>
           <div className="inline-flex items-center gap-2 text-xs font-mono uppercase tracking-wider text-emerald-400 mb-1">
             <FlaskConical className="h-3.5 w-3.5" />
-            <span>Interactive Matchup Forecasting</span>
+            <span>
+              {SHOW_INTERNAL_DETAILS
+                ? "Interactive Matchup Forecasting"
+                : "Match Forecast Studio"}
+            </span>
           </div>
-          <h1 className="text-2xl font-bold text-slate-100">Prediction Lab</h1>
+          <h1 className="text-2xl font-bold text-slate-100">
+            {SHOW_INTERNAL_DETAILS ? "Prediction Lab" : "Match Predictor"}
+          </h1>
           <p className="text-sm text-slate-400">
-            Configure training seasons, select a matchup or historical fixture, and
-            inspect the Sequential Poisson rate decomposition and score grid.
+            {SHOW_INTERNAL_DETAILS
+              ? "Configure training seasons, select a matchup or historical fixture, and inspect the Sequential Poisson rate decomposition and score grid."
+              : "Pick a league, form window, and matchup to forecast expected goals, 1X2 probabilities, and exact scorelines."}
           </p>
         </div>
       </div>
@@ -250,7 +258,9 @@ export function PredictionLabPage() {
           <div className="lg:col-span-5">
             <div className="flex items-center justify-between mb-2">
               <label className="text-xs font-semibold uppercase tracking-wider text-slate-400">
-                2. Historical Seasons in Model State ({selectedSeasons.length})
+                {SHOW_INTERNAL_DETAILS
+                  ? `2. Historical Seasons in Model State (${selectedSeasons.length})`
+                  : `2. Form Window (${selectedSeasons.length} ${selectedSeasons.length === 1 ? "season" : "seasons"})`}
               </label>
               {activeComp && activeComp.seasons.length > 2 && (
                 <button
@@ -430,7 +440,9 @@ export function PredictionLabPage() {
               {mode === "upcoming" && (
                 <div className="lg:col-span-9">
                   <label className="block text-xs font-medium text-emerald-300 mb-1.5">
-                    Select Upcoming Synced Fixture (football-data.org / api-football.com)
+                    {SHOW_INTERNAL_DETAILS
+                      ? "Select Upcoming Synced Fixture (football-data.org / api-football.com)"
+                      : "Select an Upcoming Fixture"}
                   </label>
                   <form.Field name="fixtureId">
                     {(field) => (
@@ -445,7 +457,9 @@ export function PredictionLabPage() {
                       >
                         <option value="">
                           {upcomingFixtures.length === 0
-                            ? `— No upcoming fixtures synced for ${activeCompCode} yet (Sync in Explore → Live API tab) —`
+                            ? SHOW_INTERNAL_DETAILS
+                              ? `— No upcoming fixtures synced for ${activeCompCode} yet (Sync in Explore → Live API tab) —`
+                              : `— No upcoming ${activeCompCode} fixtures scheduled yet —`
                             : `— Select an upcoming ${activeCompCode} fixture —`}
                         </option>
                         {upcomingFixtures.map((f) => (
@@ -460,29 +474,31 @@ export function PredictionLabPage() {
                 </div>
               )}
 
-              {/* Max Goals Grid Setting */}
-              <div className="lg:col-span-1">
-                <label className="block text-xs font-medium text-slate-400 mb-1.5">
-                  Max Goals
-                </label>
-                <form.Field name="maxGoals">
-                  {(field) => (
-                    <input
-                      type="number"
-                      min={4}
-                      max={15}
-                      value={field.state.value}
-                      onChange={(e) =>
-                        field.handleChange(Number(e.target.value) || 8)
-                      }
-                      className="w-full rounded-lg border border-slate-700 bg-slate-950 px-2.5 py-2.5 text-center font-mono text-sm text-slate-100"
-                    />
-                  )}
-                </form.Field>
-              </div>
+              {/* Max Goals Grid Setting (dev/internal only) */}
+              {SHOW_INTERNAL_DETAILS && (
+                <div className="lg:col-span-1">
+                  <label className="block text-xs font-medium text-slate-400 mb-1.5">
+                    Max Goals
+                  </label>
+                  <form.Field name="maxGoals">
+                    {(field) => (
+                      <input
+                        type="number"
+                        min={4}
+                        max={15}
+                        value={field.state.value}
+                        onChange={(e) =>
+                          field.handleChange(Number(e.target.value) || 8)
+                        }
+                        className="w-full rounded-lg border border-slate-700 bg-slate-950 px-2.5 py-2.5 text-center font-mono text-sm text-slate-100"
+                      />
+                    )}
+                  </form.Field>
+                </div>
+              )}
 
               {/* Submit Button */}
-              <div className="lg:col-span-2">
+              <div className={SHOW_INTERNAL_DETAILS ? "lg:col-span-2" : "lg:col-span-3"}>
                 <button
                   type="submit"
                   disabled={createPrediction.isPending}

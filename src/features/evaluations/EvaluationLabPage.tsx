@@ -14,6 +14,7 @@ import {
 } from "../../queries";
 import { EvaluationResultView } from "./EvaluationResultView";
 import type { EvaluationResponse } from "../../schemas/api";
+import { SHOW_INTERNAL_DETAILS } from "../../lib/config";
 
 export function EvaluationLabPage() {
   const search = useSearch({ from: "/evaluate" });
@@ -114,12 +115,19 @@ export function EvaluationLabPage() {
       <div>
         <div className="inline-flex items-center gap-2 text-xs font-mono uppercase tracking-wider text-emerald-400 mb-1">
           <Activity className="h-3.5 w-3.5" />
-          <span>Chronological Walk-Forward Backtesting</span>
+          <span>
+            {SHOW_INTERNAL_DETAILS
+              ? "Chronological Walk-Forward Backtesting"
+              : "Historical Model Performance"}
+          </span>
         </div>
-        <h1 className="text-2xl font-bold text-slate-100">Evaluation Lab</h1>
+        <h1 className="text-2xl font-bold text-slate-100">
+          {SHOW_INTERNAL_DETAILS ? "Evaluation Lab" : "Model Accuracy & Backtests"}
+        </h1>
         <p className="text-sm text-slate-400">
-          Test out-of-sample probabilistic calibration, Log Loss, and Brier Score
-          against a naive league baseline and bookmaker-implied probabilities.
+          {SHOW_INTERNAL_DETAILS
+            ? "Test out-of-sample probabilistic calibration, Log Loss, and Brier Score against a naive league baseline and bookmaker-implied probabilities."
+            : "Inspect how accurately predictions performed on past seasons compared to a league baseline and market odds — with zero hindsight bias."}
         </p>
       </div>
 
@@ -210,19 +218,21 @@ export function EvaluationLabPage() {
           </div>
 
           <div className="lg:col-span-2 flex flex-col justify-end space-y-2">
-            <div>
-              <label className="block text-xs font-medium text-slate-400 mb-1">
-                Max Goals Grid
-              </label>
-              <input
-                type="number"
-                min={4}
-                max={15}
-                value={maxGoals}
-                onChange={(e) => setMaxGoals(Number(e.target.value) || 8)}
-                className="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-1.5 font-mono text-sm text-slate-100"
-              />
-            </div>
+            {SHOW_INTERNAL_DETAILS && (
+              <div>
+                <label className="block text-xs font-medium text-slate-400 mb-1">
+                  Max Goals Grid
+                </label>
+                <input
+                  type="number"
+                  min={4}
+                  max={15}
+                  value={maxGoals}
+                  onChange={(e) => setMaxGoals(Number(e.target.value) || 8)}
+                  className="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-1.5 font-mono text-sm text-slate-100"
+                />
+              </div>
+            )}
             <button
               type="submit"
               disabled={createEvaluation.isPending}

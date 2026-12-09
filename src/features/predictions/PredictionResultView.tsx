@@ -17,6 +17,7 @@ import {
   formatPct,
   formatXg,
 } from "../../lib/formatters";
+import { APP_STAGE, SHOW_INTERNAL_DETAILS } from "../../lib/config";
 
 interface PredictionResultViewProps {
   prediction: PredictionResponse;
@@ -113,12 +114,14 @@ export function PredictionResultView({
               <strong className="font-mono">{prediction.as_of_date}</strong>
             </span>
           )}
-          <span className="text-xs text-slate-500">
-            Snapshot:{" "}
-            <code className="text-slate-400">
-              {prediction.data_snapshot_hash.slice(0, 10)}
-            </code>
-          </span>
+          {SHOW_INTERNAL_DETAILS && (
+            <span className="text-xs text-slate-500">
+              Snapshot:{" "}
+              <code className="text-slate-400">
+                {prediction.data_snapshot_hash.slice(0, 10)}
+              </code>
+            </span>
+          )}
         </div>
 
         <div className="flex items-center gap-2.5">
@@ -135,7 +138,9 @@ export function PredictionResultView({
             ) : (
               <>
                 <Copy className="h-3.5 w-3.5 text-slate-400" />
-                {prediction.slug ? `Permalink (${prediction.slug})` : "Copy Link"}
+                {SHOW_INTERNAL_DETAILS && prediction.slug
+                  ? `Permalink (${prediction.slug})`
+                  : "Copy Share Link"}
               </>
             )}
           </button>
@@ -191,9 +196,11 @@ export function PredictionResultView({
           <div>
             <div className="flex items-center justify-between text-xs uppercase tracking-wider text-slate-400 mb-4">
               <span>Matchup Expected Goals (xG)</span>
-              <span className="font-mono text-slate-500">
-                Model: {prediction.model_version}
-              </span>
+              {SHOW_INTERNAL_DETAILS && (
+                <span className="font-mono text-slate-500">
+                  Model: {prediction.model_version}
+                </span>
+              )}
             </div>
 
             <div className="grid grid-cols-3 items-center gap-4 py-3 border-b border-slate-800/80">
@@ -251,12 +258,14 @@ export function PredictionResultView({
           <div className="mt-6 space-y-4">
             <div className="flex items-center justify-between text-xs text-slate-400">
               <span>Full-Time 1X2 Outcome Distribution</span>
-              <span className="font-mono">
-                Retained Grid Mass:{" "}
-                <strong className="text-slate-200">
-                  {formatPct(prediction.probability_mass, 2)}
-                </strong>
-              </span>
+              {SHOW_INTERNAL_DETAILS && (
+                <span className="font-mono">
+                  Retained Grid Mass:{" "}
+                  <strong className="text-slate-200">
+                    {formatPct(prediction.probability_mass, 2)}
+                  </strong>
+                </span>
+              )}
             </div>
 
             <div className="h-3.5 w-full overflow-hidden rounded-full bg-slate-950 flex p-0.5 border border-slate-800">
@@ -560,37 +569,55 @@ export function PredictionResultView({
           <div>
             <div className="flex items-center gap-2 text-sm font-semibold text-slate-100 mb-1">
               <TrendingUp className="h-4 w-4 text-emerald-400" />
-              <span>Model Explainability & Rate Decomposition</span>
+              <span>
+                {SHOW_INTERNAL_DETAILS
+                  ? "Model Explainability & Rate Decomposition"
+                  : "Team Strength Breakdown"}
+              </span>
             </div>
             <p className="text-xs text-slate-400 mb-4">
-              Every expected goal value is decomposed transparently from{" "}
-              <span className="font-mono text-slate-200">
-                {prediction.explanation.total_league_matches}
-              </span>{" "}
-              completed league matches.
+              {SHOW_INTERNAL_DETAILS ? (
+                <>
+                  Every expected goal value is decomposed transparently from{" "}
+                  <span className="font-mono text-slate-200">
+                    {prediction.explanation.total_league_matches}
+                  </span>{" "}
+                  completed league matches.
+                </>
+              ) : (
+                <>
+                  Home and away attack &amp; defense ratings calculated from{" "}
+                  <span className="font-mono text-slate-200">
+                    {prediction.explanation.total_league_matches}
+                  </span>{" "}
+                  league matches.
+                </>
+              )}
             </p>
 
-            {/* Formula Box */}
-            <div className="rounded-lg border border-slate-800 bg-slate-950 p-3.5 font-mono text-xs space-y-2">
-              <div className="text-slate-400 text-[11px]">
-                λ_home = League_Home × Home_Attack × Away_Defense
+            {/* Formula Box (dev/internal only) */}
+            {SHOW_INTERNAL_DETAILS && (
+              <div className="rounded-lg border border-slate-800 bg-slate-950 p-3.5 font-mono text-xs space-y-2">
+                <div className="text-slate-400 text-[11px]">
+                  λ_home = League_Home × Home_Attack × Away_Defense
+                </div>
+                <div className="text-emerald-400 font-semibold">
+                  {formatXg(prediction.expected_goals.home)} ={" "}
+                  {formatXg(prediction.explanation.league_home_goals)} ×{" "}
+                  {formatMultiplier(hStr.attack_multiplier)} ×{" "}
+                  {formatMultiplier(aStr.defence_multiplier)}
+                </div>
+                <div className="pt-2 border-t border-slate-800/80 text-slate-400 text-[11px]">
+                  λ_away = League_Away × Away_Attack × Home_Defense
+                </div>
+                <div className="text-sky-400 font-semibold">
+                  {formatXg(prediction.expected_goals.away)} ={" "}
+                  {formatXg(prediction.explanation.league_away_goals)} ×{" "}
+                  {formatMultiplier(aStr.attack_multiplier)} ×{" "}
+                  {formatMultiplier(hStr.defence_multiplier)}
+                </div>
               </div>
-              <div className="text-emerald-400 font-semibold">
-                {formatXg(prediction.expected_goals.home)} ={" "}
-                {formatXg(prediction.explanation.league_home_goals)} ×{" "}
-                {formatMultiplier(hStr.attack_multiplier)} ×{" "}
-                {formatMultiplier(aStr.defence_multiplier)}
-              </div>
-              <div className="pt-2 border-t border-slate-800/80 text-slate-400 text-[11px]">
-                λ_away = League_Away × Away_Attack × Home_Defense
-              </div>
-              <div className="text-sky-400 font-semibold">
-                {formatXg(prediction.expected_goals.away)} ={" "}
-                {formatXg(prediction.explanation.league_away_goals)} ×{" "}
-                {formatMultiplier(aStr.attack_multiplier)} ×{" "}
-                {formatMultiplier(hStr.defence_multiplier)}
-              </div>
-            </div>
+            )}
 
             {/* Venue Parameter Table */}
             <div className="mt-4 space-y-2.5 text-xs">
@@ -659,13 +686,25 @@ export function PredictionResultView({
           <div className="rounded-lg border border-slate-800 bg-slate-950/90 p-3 text-[11px] text-slate-400 flex items-start gap-2">
             <ShieldAlert className="h-4 w-4 text-slate-500 shrink-0 mt-0.5" />
             <span>
-              <strong>Analytical Baseline Disclosure:</strong> Probabilities assume
-              conditional Poisson independence truncated at{" "}
-              <code className="text-slate-300">
-                max_goals={prediction.score_matrix.max_goals}
-              </code>
-              . This output is for quantitative modeling research, not a betting
-              recommendation.
+              {SHOW_INTERNAL_DETAILS ? (
+                <>
+                  <strong>Analytical Baseline Disclosure:</strong> Probabilities
+                  assume conditional Poisson independence truncated at{" "}
+                  <code className="text-slate-300">
+                    max_goals={prediction.score_matrix.max_goals}
+                  </code>
+                  . This output is for quantitative modeling research, not a
+                  betting recommendation.
+                </>
+              ) : (
+                <>
+                  <strong>Statistical Research Disclaimer:</strong> Probabilities
+                  are modeled from historical home/away goal rates and do not
+                  reflect late team news or injuries. Provided strictly for
+                  statistical research and educational use — not betting,
+                  gambling, or financial advice.
+                </>
+              )}
             </span>
           </div>
         </div>
@@ -698,11 +737,14 @@ export function PredictionResultView({
             >
               <div className="flex items-center justify-between text-xs font-mono text-slate-400">
                 <span className="text-emerald-400 font-bold tracking-wider uppercase">
-                  FOOTBALL ENGINE LAB • {prediction.competition_code}
+                  {SHOW_INTERNAL_DETAILS
+                    ? `FOOTBALL ENGINE LAB • ${prediction.competition_code}`
+                    : `FOOTBALL ENGINE • ${APP_STAGE.toUpperCase()} • ${prediction.competition_code}`}
                 </span>
                 <span>
-                  {prediction.model_version} • Seasons:{" "}
-                  {prediction.seasons_used.join(", ")}
+                  {SHOW_INTERNAL_DETAILS
+                    ? `${prediction.model_version} • Seasons: ${prediction.seasons_used.join(", ")}`
+                    : `Form: ${prediction.seasons_used.join(", ")}`}
                 </span>
               </div>
 
@@ -785,8 +827,9 @@ export function PredictionResultView({
                   • BTTS Yes: {formatPct(prediction.markets.btts_yes.probability)}
                 </span>
                 <span>
-                  Snapshot #{prediction.data_snapshot_hash.slice(0, 8)} •{" "}
-                  {prediction.slug ?? "reproducible"}
+                  {SHOW_INTERNAL_DETAILS
+                    ? `Snapshot #${prediction.data_snapshot_hash.slice(0, 8)} • ${prediction.slug ?? "reproducible"}`
+                    : `Statistical Research (${APP_STAGE}) • Not betting/financial advice`}
                 </span>
               </div>
             </div>

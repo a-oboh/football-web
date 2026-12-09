@@ -4,6 +4,7 @@ import { apiGet, apiPost } from "../lib/api-client";
 import {
   CompetitionItemSchema,
   EvaluationResponseSchema,
+  FeedbackResponseSchema,
   HealthResponseSchema,
   LiveSyncResponseSchema,
   MatchDetailSchema,
@@ -112,10 +113,11 @@ export const savedEvaluationQueryOptions = (slug: string) =>
     enabled: Boolean(slug),
   });
 
-export const syncStatusQueryOptions = () =>
+export const syncStatusQueryOptions = (enabled = true) =>
   queryOptions({
     queryKey: ["sync-status"],
     queryFn: () => apiGet("/api/v1/sync/status", SyncStatusResponseSchema),
+    enabled,
     staleTime: 15_000,
   });
 
@@ -188,5 +190,25 @@ export function useTriggerLiveSyncMutation() {
       queryClient.invalidateQueries({ queryKey: ["upcoming-fixtures"] });
       queryClient.invalidateQueries({ queryKey: ["sync-status"] });
     },
+  });
+}
+
+export type FeedbackCategory =
+  | "league_request"
+  | "feature_request"
+  | "beta_waitlist"
+  | "bug_report";
+
+export interface SubmitFeedbackInput {
+  category: FeedbackCategory;
+  message: string;
+  email?: string;
+  page_path?: string;
+}
+
+export function useSubmitFeedbackMutation() {
+  return useMutation({
+    mutationFn: (payload: SubmitFeedbackInput) =>
+      apiPost("/api/v1/feedback", payload, FeedbackResponseSchema),
   });
 }
