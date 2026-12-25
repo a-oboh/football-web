@@ -19,16 +19,12 @@ export function MethodologyPage() {
     return (
       <div className="space-y-8 max-w-5xl">
         <div>
-          <div className="inline-flex items-center gap-2 text-xs font-mono uppercase tracking-wider text-emerald-400 mb-1">
-            <BookOpen className="h-3.5 w-3.5" />
-            <span>How Predictions Work</span>
-          </div>
           <h1 className="text-2xl font-bold text-slate-100">
             How Football Engine Works
           </h1>
           <p className="text-sm text-slate-400">
-            A clear look at how match probabilities, expected goals, and
-            historical accuracy reports are produced.
+            A plain-English look at how we turn past results into expected
+            goals, scoreline chances, and honest track records.
           </p>
         </div>
 
@@ -36,69 +32,67 @@ export function MethodologyPage() {
           <div className="rounded-xl border border-slate-800 bg-slate-900/75 p-6 space-y-2.5">
             <div className="flex items-center gap-2 text-sm font-bold text-emerald-400">
               <Layers className="h-4 w-4" />
-              <h2>1. Venue-Aware Club Ratings</h2>
+              <h2>Home &amp; away form, kept separate</h2>
             </div>
             <p className="text-xs text-slate-300 leading-relaxed">
-              Clubs perform very differently at home versus away. For each
-              fixture, we compare the home side&apos;s home attacking and
-              defensive scoring record against the away side&apos;s away record,
-              anchored to the league&apos;s overall scoring environment.
+              Most teams play differently in front of their own crowd than on
+              the road. We measure the home club&apos;s attacking and defensive
+              record at home against the visitor&apos;s away record, anchored to
+              the league&apos;s scoring pace.
             </p>
           </div>
 
           <div className="rounded-xl border border-slate-800 bg-slate-900/75 p-6 space-y-2.5">
             <div className="flex items-center gap-2 text-sm font-bold text-sky-400">
               <CheckCircle2 className="h-4 w-4" />
-              <h2>2. Scoreline Probabilities</h2>
+              <h2>Every scoreline on the grid</h2>
             </div>
             <p className="text-xs text-slate-300 leading-relaxed">
-              Expected goals for both sides are converted into a full matrix of
-              possible scorelines, from which we derive Home/Draw/Away win
-              chances, Over/Under 2.5 goals, Both Teams To Score, and no-margin
-              fair odds.
+              Expected goals for each side feed a full grid of possible
+              scorelines. From that grid we add up Home/Draw/Away chances,
+              Over/Under 2.5 goals, Both Teams To Score, and margin-free fair
+              odds.
             </p>
           </div>
 
           <div className="rounded-xl border border-slate-800 bg-slate-900/75 p-6 space-y-2.5">
             <div className="flex items-center gap-2 text-sm font-bold text-amber-300">
               <ShieldCheck className="h-4 w-4" />
-              <h2>3. Honest Historical Testing</h2>
+              <h2>Graded with zero hindsight</h2>
             </div>
             <p className="text-xs text-slate-300 leading-relaxed">
-              Our backtests step through every season chronologically and
-              generate each forecast strictly before kickoff — never peeking at
-              future results — then benchmark performance against market odds.
+              Our track record steps through each season match by match, locking
+              in every forecast strictly before kickoff — never peeking ahead —
+              and comparing the result straight against closing market odds.
             </p>
           </div>
         </div>
 
         <div className="rounded-xl border border-amber-500/25 bg-amber-500/5 p-6 space-y-3">
-          <div className="flex items-center gap-2 text-sm font-bold text-amber-300 uppercase tracking-wider">
+          <div className="flex items-center gap-2 text-sm font-bold text-amber-300">
             <AlertTriangle className="h-4 w-4" />
-            <span>Important Limitations</span>
+            <span>What the numbers don&apos;t know</span>
           </div>
           <ul className="space-y-2 text-xs text-slate-300 leading-relaxed">
             <li className="flex items-start gap-2">
-              <span className="font-mono text-amber-400 font-bold">01.</span>
+              <span className="text-amber-400 font-bold">·</span>
               <span>
-                Forecasts are driven by historical match results and do not
-                account for late lineup news, injuries, suspensions, or weather.
+                Forecasts come purely from match results and don&apos;t factor
+                in late lineup news, injuries, suspensions, or weather.
               </span>
             </li>
             <li className="flex items-start gap-2">
-              <span className="font-mono text-amber-400 font-bold">02.</span>
+              <span className="text-amber-400 font-bold">·</span>
               <span>
-                Newly promoted teams or early-season fixtures with fewer matches
-                naturally carry wider uncertainty.
+                Newly promoted sides and early-season fixtures have fewer games
+                on the board, so uncertainty is naturally wider.
               </span>
             </li>
             <li className="flex items-start gap-2">
-              <span className="font-mono text-amber-400 font-bold">03.</span>
+              <span className="text-amber-400 font-bold">·</span>
               <span>
-                Football Engine is a statistical research and probability
-                modeling engine provided for informational and educational use
-                during our free public beta — it is not betting, gambling, or
-                financial advice.
+                Everything here is built for football analysis and curiosity —
+                not betting or financial advice.
               </span>
             </li>
           </ul>

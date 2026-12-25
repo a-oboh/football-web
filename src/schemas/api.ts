@@ -437,3 +437,123 @@ export const FeedbackResponseSchema = z.object({
   message: z.string(),
 });
 export type FeedbackResponse = z.infer<typeof FeedbackResponseSchema>;
+
+export const UsernameAvailabilityResponseSchema = z.object({
+  username: z.string(),
+  valid: z.boolean(),
+  available: z.boolean(),
+  reason: z.string().nullable().optional(),
+});
+export type UsernameAvailabilityResponse = z.infer<
+  typeof UsernameAvailabilityResponseSchema
+>;
+
+export const UserProfileSchema = z.object({
+  id: z.number(),
+  username: z.string(),
+  email: z.string(),
+  name: z.string(),
+  role: z.string(),
+  tier: z.enum(["free", "pro"]),
+  has_pro_access: z.boolean(),
+  has_google_linked: z.boolean(),
+  created_at: z.string(),
+});
+export type UserProfile = z.infer<typeof UserProfileSchema>;
+
+export const SubscriptionSummarySchema = z.object({
+  subscription_id: z.string(),
+  plan_code: z.string(),
+  product_id: z.string(),
+  status: z.string(),
+  currency: z.string(),
+  amount: z.string().nullable().optional(),
+  billing_interval: z.string().nullable().optional(),
+  billing_frequency: z.number().nullable().optional(),
+  current_period_start: z.string().nullable().optional(),
+  current_period_end: z.string().nullable().optional(),
+  next_billed_at: z.string().nullable().optional(),
+  trial_end: z.string().nullable().optional(),
+  cancel_at_period_end: z.boolean(),
+  canceled_at: z.string().nullable().optional(),
+  last_payment_failed_at: z.string().nullable().optional(),
+});
+export type SubscriptionSummary = z.infer<typeof SubscriptionSummarySchema>;
+
+export const DailyUsageSchema = z.object({
+  usage_date: z.string(),
+  resets_at: z.string(),
+  unlimited: z.boolean(),
+  predictions_used: z.number(),
+  predictions_limit: z.number().nullable().optional(),
+  predictions_remaining: z.number().nullable().optional(),
+  evaluations_used: z.number(),
+  evaluations_limit: z.number().nullable().optional(),
+  evaluations_remaining: z.number().nullable().optional(),
+});
+export type DailyUsage = z.infer<typeof DailyUsageSchema>;
+
+export const AuthSessionResponseSchema = z.object({
+  authenticated: z.boolean(),
+  user: UserProfileSchema.nullable().optional(),
+  subscription: SubscriptionSummarySchema.nullable().optional(),
+  usage: DailyUsageSchema.nullable().optional(),
+  needs_payment_update: z.boolean(),
+  can_open_portal: z.boolean(),
+  auth_enforced: z.boolean(),
+  google_auth_enabled: z.boolean(),
+  billing_configured: z.boolean(),
+  free_daily_predictions_limit: z.number(),
+  free_daily_evaluations_limit: z.number(),
+});
+export type AuthSessionResponse = z.infer<typeof AuthSessionResponseSchema>;
+
+export const LogoutResponseSchema = z.object({
+  status: z.literal("logged_out"),
+});
+export type LogoutResponse = z.infer<typeof LogoutResponseSchema>;
+
+export const BillingPlanSchema = z.object({
+  plan_key: z.enum(["monthly", "yearly"]),
+  name: z.string(),
+  description: z.string(),
+  currency: z.string(),
+  amount: z.string(),
+  interval: z.enum(["month", "year"]),
+  frequency: z.number(),
+  savings_badge: z.string().nullable().optional(),
+});
+export type BillingPlan = z.infer<typeof BillingPlanSchema>;
+
+export const BillingPlansResponseSchema = z.object({
+  billing_configured: z.boolean(),
+  free_daily_predictions_limit: z.number(),
+  free_daily_evaluations_limit: z.number(),
+  plans: z.array(BillingPlanSchema),
+});
+export type BillingPlansResponse = z.infer<typeof BillingPlansResponseSchema>;
+
+export const BillingStatusResponseSchema = z.object({
+  tier: z.enum(["free", "pro"]),
+  has_pro_access: z.boolean(),
+  needs_payment_update: z.boolean(),
+  can_open_portal: z.boolean(),
+  subscription: SubscriptionSummarySchema.nullable().optional(),
+  usage: DailyUsageSchema,
+});
+export type BillingStatusResponse = z.infer<typeof BillingStatusResponseSchema>;
+
+export const CheckoutSessionResponseSchema = z.object({
+  action: z.enum(["checkout", "portal"]),
+  url: z.string(),
+  checkout_id: z.string().nullable().optional(),
+  reused: z.boolean(),
+});
+export type CheckoutSessionResponse = z.infer<
+  typeof CheckoutSessionResponseSchema
+>;
+
+export const PortalSessionResponseSchema = z.object({
+  url: z.string(),
+});
+export type PortalSessionResponse = z.infer<typeof PortalSessionResponseSchema>;

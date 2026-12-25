@@ -13,15 +13,17 @@ import {
   Activity,
   ArrowLeft,
   BookOpen,
+  Crown,
   Database,
   FlaskConical,
   LayoutDashboard,
+  LogIn,
   MessageSquarePlus,
   Sparkles,
   Terminal,
+  User as UserIcon,
 } from "lucide-react";
 import {
-  APP_STAGE,
   EXTERNAL_FEEDBACK_URL,
   SHOW_INTERNAL_DETAILS,
 } from "./lib/config";
@@ -32,6 +34,7 @@ import {
   predictSearchSchema,
 } from "./schemas/search";
 import {
+  authMeQueryOptions,
   healthQueryOptions,
   savedEvaluationQueryOptions,
   savedPredictionQueryOptions,
@@ -43,6 +46,8 @@ import { EvaluationLabPage } from "./features/evaluations/EvaluationLabPage";
 import { EvaluationResultView } from "./features/evaluations/EvaluationResultView";
 import { ExplorePage } from "./features/explore/ExplorePage";
 import { MethodologyPage } from "./features/methodology/MethodologyPage";
+import { AuthPage } from "./features/auth/AuthPage";
+import { AccountBillingPage } from "./features/account/AccountBillingPage";
 
 export interface RouterContext {
   queryClient: QueryClient;
@@ -50,6 +55,7 @@ export interface RouterContext {
 
 function RootLayout() {
   const { data: health } = useQuery(healthQueryOptions());
+  const { data: auth } = useQuery(authMeQueryOptions());
   const [feedbackOpen, setFeedbackOpen] = useState(false);
 
   const openFeedback = () => {
@@ -63,7 +69,7 @@ function RootLayout() {
   const navItems = [
     { to: "/", label: "Overview", icon: LayoutDashboard },
     { to: "/predict", label: "Predict", icon: FlaskConical },
-    { to: "/evaluate", label: SHOW_INTERNAL_DETAILS ? "Evaluate" : "Accuracy", icon: Activity },
+    { to: "/evaluate", label: SHOW_INTERNAL_DETAILS ? "Evaluate" : "Track Record", icon: Activity },
     { to: "/explore", label: SHOW_INTERNAL_DETAILS ? "Explore & Sync" : "Matches", icon: Database },
     { to: "/model", label: SHOW_INTERNAL_DETAILS ? "Methodology" : "How It Works", icon: BookOpen },
   ] as const;
@@ -87,15 +93,17 @@ function RootLayout() {
                   <span className="text-sm font-bold tracking-tight text-white">
                     {SHOW_INTERNAL_DETAILS ? "Football Engine Lab" : "Football Engine"}
                   </span>
-                  <span className="rounded-full border border-emerald-500/35 bg-emerald-500/15 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-emerald-300">
-                    {SHOW_INTERNAL_DETAILS ? "DEV" : APP_STAGE}
-                  </span>
+                  {SHOW_INTERNAL_DETAILS && (
+                    <span className="rounded-full border border-emerald-500/35 bg-emerald-500/15 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-emerald-300">
+                      DEV
+                    </span>
+                  )}
                 </div>
-                <div className="text-[11px] font-mono text-slate-400">
-                  {SHOW_INTERNAL_DETAILS
-                    ? "sequential-poisson-v1"
-                    : "Match Forecasting"}
-                </div>
+                {SHOW_INTERNAL_DETAILS && (
+                  <div className="text-[11px] font-mono text-slate-400">
+                    sequential-poisson-v1
+                  </div>
+                )}
               </div>
             </Link>
 
@@ -129,28 +137,60 @@ function RootLayout() {
             <button
               type="button"
               onClick={openFeedback}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-emerald-500/30 bg-emerald-500/10 px-3 py-1.5 text-xs font-medium text-emerald-300 hover:bg-emerald-500/20 transition cursor-pointer"
+              className="inline-flex items-center gap-1.5 rounded-lg border border-slate-800 bg-slate-900 px-3 py-1.5 text-xs font-medium text-slate-300 hover:border-slate-700 hover:text-white transition cursor-pointer"
             >
-              <MessageSquarePlus className="h-3.5 w-3.5" />
-              <span className="hidden sm:inline">Request a League / Feature</span>
-              <span className="sm:hidden">Request</span>
+              <MessageSquarePlus className="h-3.5 w-3.5 text-emerald-400" />
+              <span className="hidden sm:inline">Feedback</span>
             </button>
 
-            <div className="inline-flex items-center gap-2 rounded-full border border-slate-800 bg-slate-900 px-3 py-1 text-xs font-mono">
-              <span
-                className={`h-2 w-2 rounded-full ${health?.status === "ok"
-                    ? "bg-emerald-400"
-                    : "bg-amber-400 animate-pulse"
+            {SHOW_INTERNAL_DETAILS && (
+              <div className="inline-flex items-center gap-2 rounded-full border border-slate-800 bg-slate-900 px-3 py-1 text-xs font-mono">
+                <span
+                  className={`h-2 w-2 rounded-full ${health?.status === "ok"
+                      ? "bg-emerald-400"
+                      : "bg-amber-400 animate-pulse"
+                    }`}
+                />
+                <span className="text-slate-300">
+                  {`API: ${health?.status === "ok" ? "Online" : "Connecting..."}`}
+                </span>
+              </div>
+            )}
+
+            {auth?.authenticated && auth.user ? (
+              <Link
+                to="/account"
+                className="inline-flex items-center gap-2 rounded-lg border border-slate-700 bg-slate-900 px-3 py-1.5 text-xs font-medium text-slate-200 hover:bg-slate-800 transition"
+              >
+                {auth.user.has_pro_access ? (
+                  <Crown className="h-3.5 w-3.5 text-emerald-400" />
+                ) : (
+                  <UserIcon className="h-3.5 w-3.5 text-slate-400" />
+                )}
+                <span className="hidden sm:inline max-w-[110px] truncate">
+                  {auth.user.name}
+                </span>
+                <span
+                  className={`rounded-full px-1.5 py-0.5 text-[10px] font-semibold uppercase ${
+                    auth.user.has_pro_access
+                      ? "bg-emerald-500/20 text-emerald-300"
+                      : auth.needs_payment_update
+                        ? "bg-amber-500/20 text-amber-300"
+                        : "bg-slate-800 text-slate-400"
                   }`}
-              />
-              <span className="text-slate-300">
-                {SHOW_INTERNAL_DETAILS
-                  ? `API: ${health?.status === "ok" ? "Online" : "Connecting..."}`
-                  : health?.status === "ok"
-                    ? "Live"
-                    : "Connecting..."}
-              </span>
-            </div>
+                >
+                  {auth.user.has_pro_access ? "Pro" : "Free"}
+                </span>
+              </Link>
+            ) : (
+              <Link
+                to="/login"
+                className="inline-flex items-center gap-1.5 rounded-lg border border-slate-700 bg-slate-800 px-3 py-1.5 text-xs font-semibold text-white hover:bg-slate-700 transition"
+              >
+                <LogIn className="h-3.5 w-3.5 text-emerald-400" />
+                <span>Sign In</span>
+              </Link>
+            )}
           </div>
         </div>
 
@@ -179,26 +219,6 @@ function RootLayout() {
         </div>
       </header>
 
-      {/* Public Beta Research Notice Strip */}
-      {!SHOW_INTERNAL_DETAILS && (
-        <div className="border-b border-slate-800/70 bg-slate-900/60">
-          <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-2 px-4 py-2 text-[11px] text-slate-400 sm:px-6 lg:px-8">
-            <span>
-              <strong className="text-slate-200">Free Public {APP_STAGE}:</strong>{" "}
-              Statistical research &amp; probability modeling engine for
-              informational use only — not betting, gambling, or financial advice.
-            </span>
-            <button
-              type="button"
-              onClick={openFeedback}
-              className="font-medium text-emerald-400 hover:underline cursor-pointer"
-            >
-              Join beta updates or request a league →
-            </button>
-          </div>
-        </div>
-      )}
-
       {/* Main Content */}
       <main className="mx-auto w-full max-w-7xl flex-1 px-4 py-8 sm:px-6 lg:px-8">
         <Outlet />
@@ -211,20 +231,21 @@ function RootLayout() {
             <span>
               {SHOW_INTERNAL_DETAILS
                 ? "Football Engine Lab • Quantitative Football Analytics & Reproducible Backtesting"
-                : `Football Engine • Free Public ${APP_STAGE} • Statistical Research & Probability Engine`}
+                : "Football Engine"}
             </span>
+            <span className="text-slate-700">·</span>
             <button
               type="button"
               onClick={openFeedback}
-              className="text-emerald-400/90 hover:text-emerald-300 hover:underline cursor-pointer"
+              className="text-slate-400 hover:text-emerald-300 transition cursor-pointer"
             >
-              Request a league or feature
+              Suggest a league or idea
             </button>
           </div>
           <div className={SHOW_INTERNAL_DETAILS ? "font-mono" : ""}>
             {SHOW_INTERNAL_DETAILS
               ? "Engine: Python 3.14 + FastAPI v1 • UI: React + TanStack + Zod"
-              : "Informational & educational research only — not betting, gambling, or financial advice."}
+              : "Built for football analysis & curiosity — not betting advice."}
           </div>
         </div>
       </footer>
@@ -272,11 +293,11 @@ function SharedPredictionPermalinkPage() {
     <div className="space-y-6">
       <div className="flex items-center justify-between">
         <div>
-          <span className="text-xs font-mono uppercase text-emerald-400">
-            {SHOW_INTERNAL_DETAILS
-              ? `Reproducible Shared Snapshot • ${slug}`
-              : "Shared Match Forecast"}
-          </span>
+          {SHOW_INTERNAL_DETAILS && (
+            <span className="text-xs font-mono uppercase text-emerald-400">
+              {`Reproducible Shared Snapshot • ${slug}`}
+            </span>
+          )}
           <h1 className="text-2xl font-bold text-white">
             {prediction.home_team} vs {prediction.away_team}
           </h1>
@@ -295,7 +316,7 @@ function SharedPredictionPermalinkPage() {
         >
           {SHOW_INTERNAL_DETAILS
             ? "Open in Interactive Prediction Lab →"
-            : "Try Your Own Matchup →"}
+            : "Try another matchup →"}
         </Link>
       </div>
       <PredictionResultView prediction={prediction} isReadOnlyPermalink />
@@ -338,13 +359,13 @@ function SharedEvaluationPermalinkPage() {
     <div className="space-y-6">
       <div className="flex items-center justify-between">
         <div>
-          <span className="text-xs font-mono uppercase text-emerald-400">
-            {SHOW_INTERNAL_DETAILS
-              ? `Reproducible Walk-Forward Experiment • ${slug}`
-              : "Shared Accuracy Report"}
-          </span>
+          {SHOW_INTERNAL_DETAILS && (
+            <span className="text-xs font-mono uppercase text-emerald-400">
+              {`Reproducible Walk-Forward Experiment • ${slug}`}
+            </span>
+          )}
           <h1 className="text-2xl font-bold text-white">
-            {evaluation.competition_code} Backtest (
+            {evaluation.competition_code} Track Record (
             {evaluation.evaluation_seasons.join(", ")})
           </h1>
         </div>
@@ -360,7 +381,7 @@ function SharedEvaluationPermalinkPage() {
         >
           {SHOW_INTERNAL_DETAILS
             ? "Open in Evaluation Lab →"
-            : "Run Your Own Backtest →"}
+            : "Test another season →"}
         </Link>
       </div>
       <EvaluationResultView evaluation={evaluation} />
@@ -417,6 +438,24 @@ const modelRoute = createRoute({
   component: MethodologyPage,
 });
 
+const loginRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/login",
+  component: () => <AuthPage mode="login" />,
+});
+
+const registerRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/register",
+  component: () => <AuthPage mode="register" />,
+});
+
+const accountRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/account",
+  component: AccountBillingPage,
+});
+
 const routeTree = rootRoute.addChildren([
   indexRoute,
   predictRoute,
@@ -425,6 +464,9 @@ const routeTree = rootRoute.addChildren([
   sharedEvaluationRoute,
   exploreRoute,
   modelRoute,
+  loginRoute,
+  registerRoute,
+  accountRoute,
 ]);
 
 export function createAppRouter(queryClient: QueryClient) {

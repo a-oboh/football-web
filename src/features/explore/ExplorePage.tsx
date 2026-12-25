@@ -208,7 +208,7 @@ export function ExplorePage() {
                 className="inline-flex items-center gap-1 rounded-md bg-emerald-600/20 border border-emerald-500/30 px-2.5 py-1 text-xs font-medium text-emerald-300 hover:bg-emerald-600/30 transition"
               >
                 <FlaskConical className="h-3 w-3" />
-                Predict (Pre-Kickoff)
+                {SHOW_INTERNAL_DETAILS ? "Predict (Pre-Kickoff)" : "Replay Forecast"}
               </Link>
             </div>
           );
@@ -229,19 +229,23 @@ export function ExplorePage() {
       {/* Header & Sub-Navigation Tabs */}
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
-          <div className="inline-flex items-center gap-2 text-xs font-mono uppercase tracking-wider text-emerald-400 mb-1">
-            <Database className="h-3.5 w-3.5" />
-            <span>
-              {SHOW_INTERNAL_DETAILS
-                ? "Canonical PostgreSQL Corpus & Live API Feed"
-                : "Match Archive & Upcoming Schedule"}
-            </span>
-          </div>
+          {SHOW_INTERNAL_DETAILS && (
+            <div className="inline-flex items-center gap-2 text-xs font-mono uppercase tracking-wider text-emerald-400 mb-1">
+              <Database className="h-3.5 w-3.5" />
+              <span>Canonical PostgreSQL Corpus & Live API Feed</span>
+            </div>
+          )}
           <h1 className="text-2xl font-bold text-slate-100">
             {SHOW_INTERNAL_DETAILS
               ? "Explore Matches & Live Sync"
-              : "Explore Matches & Fixtures"}
+              : "Matches & Fixtures"}
           </h1>
+          {!SHOW_INTERNAL_DETAILS && (
+            <p className="text-sm text-slate-400">
+              Browse past results, match stats, closing odds, and upcoming
+              fixtures.
+            </p>
+          )}
         </div>
 
         <div className="inline-flex rounded-xl border border-slate-800 bg-slate-900 p-1">

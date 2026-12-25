@@ -9,9 +9,11 @@ import {
   Sparkles,
 } from "lucide-react";
 import {
+  authMeQueryOptions,
   competitionsQueryOptions,
   useCreateEvaluationMutation,
 } from "../../queries";
+import { AllocationBanner, QuotaGateNotice } from "../../components/QuotaGateNotice";
 import { EvaluationResultView } from "./EvaluationResultView";
 import type { EvaluationResponse } from "../../schemas/api";
 import { SHOW_INTERNAL_DETAILS } from "../../lib/config";
@@ -20,6 +22,7 @@ export function EvaluationLabPage() {
   const search = useSearch({ from: "/evaluate" });
   const navigate = useNavigate({ from: "/evaluate" });
   const { data: competitions = [] } = useQuery(competitionsQueryOptions());
+  const { data: auth } = useQuery(authMeQueryOptions());
 
   const activeCompCode = search.competition || competitions[0]?.code || "EPL";
   const activeComp = useMemo(
@@ -100,36 +103,41 @@ export function EvaluationLabPage() {
       replace: true,
     });
 
-    const result = await createEvaluation.mutateAsync({
-      competition_code: activeCompCode,
-      warmup_seasons: warmupSeasons,
-      evaluation_seasons: targetSeasons,
-      max_goals: maxGoals,
-      save_snapshot: true,
-    });
-    setActiveEvaluation(result);
+    try {
+      const result = await createEvaluation.mutateAsync({
+        competition_code: activeCompCode,
+        warmup_seasons: warmupSeasons,
+        evaluation_seasons: targetSeasons,
+        max_goals: maxGoals,
+        save_snapshot: true,
+      });
+      setActiveEvaluation(result);
+    } catch {
+      // Error displayed via createEvaluation.error & QuotaGateNotice
+    }
   };
 
   return (
     <div className="space-y-6">
       <div>
-        <div className="inline-flex items-center gap-2 text-xs font-mono uppercase tracking-wider text-emerald-400 mb-1">
-          <Activity className="h-3.5 w-3.5" />
-          <span>
-            {SHOW_INTERNAL_DETAILS
-              ? "Chronological Walk-Forward Backtesting"
-              : "Historical Model Performance"}
-          </span>
-        </div>
+        {SHOW_INTERNAL_DETAILS && (
+          <div className="inline-flex items-center gap-2 text-xs font-mono uppercase tracking-wider text-emerald-400 mb-1">
+            <Activity className="h-3.5 w-3.5" />
+            <span>Chronological Walk-Forward Backtesting</span>
+          </div>
+        )}
         <h1 className="text-2xl font-bold text-slate-100">
-          {SHOW_INTERNAL_DETAILS ? "Evaluation Lab" : "Model Accuracy & Backtests"}
+          {SHOW_INTERNAL_DETAILS ? "Evaluation Lab" : "Track Record"}
         </h1>
         <p className="text-sm text-slate-400">
           {SHOW_INTERNAL_DETAILS
             ? "Test out-of-sample probabilistic calibration, Log Loss, and Brier Score against a naive league baseline and bookmaker-implied probabilities."
-            : "Inspect how accurately predictions performed on past seasons compared to a league baseline and market odds — with zero hindsight bias."}
+            : "See how our forecasts held up across past seasons — tested strictly before kickoff and stacked up against closing market odds."}
         </p>
       </div>
+
+      {/* Allocation / Auth Banner */}
+      <AllocationBanner auth={auth} resource="evaluation" />
 
       {/* Configuration Form */}
       <form
@@ -138,8 +146,8 @@ export function EvaluationLabPage() {
       >
         <div className="grid grid-cols-1 gap-5 lg:grid-cols-12 items-start">
           <div className="lg:col-span-3">
-            <label className="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-2">
-              1. Competition
+            <label className="block text-xs font-medium text-slate-400 mb-2">
+              {SHOW_INTERNAL_DETAILS ? "1. Competition" : "League"}
             </label>
             <select
               value={activeCompCode}
@@ -165,11 +173,22 @@ export function EvaluationLabPage() {
           </div>
 
           <div className="lg:col-span-4">
-            <label className="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-2">
-              2. Warm-Up Seasons ({warmupSeasons.length}) —{" "}
-              <span className="text-slate-500 font-normal">
-                Recorded into state, excluded from metrics
-              </span>
+            <label className="block text-xs font-medium text-slate-400 mb-2">
+              {SHOW_INTERNAL_DETAILS ? (
+                <>
+                  2. Warm-Up Seasons ({warmupSeasons.length}) —{" "}
+                  <span className="text-slate-500 font-normal">
+                    Recorded into state, excluded from metrics
+                  </span>
+                </>
+              ) : (
+                <>
+                  Warm-up seasons ({warmupSeasons.length}){" "}
+                  <span className="text-slate-500 font-normal">
+                    — used to learn team form
+                  </span>
+                </>
+              )}
             </label>
             <div className="flex flex-wrap gap-1.5 p-2 rounded-lg bg-slate-950/70 border border-slate-800">
               {activeComp?.seasons.map((season) => {
@@ -253,16 +272,19 @@ export function EvaluationLabPage() {
           </div>
         </div>
 
-        {(formError || createEvaluation.isError) && (
+        {formError && (
           <div className="rounded-lg border border-rose-500/30 bg-rose-500/10 px-4 py-3 text-xs text-rose-300 flex items-center gap-2">
             <AlertCircle className="h-4 w-4 shrink-0" />
-            <span>
-              {formError ||
-                (createEvaluation.error instanceof Error
-                  ? createEvaluation.error.message
-                  : "Evaluation failed")}
-            </span>
+            <span>{formError}</span>
           </div>
+        )}
+
+        {!formError && createEvaluation.isError && (
+          <QuotaGateNotice
+            error={createEvaluation.error}
+            fallbackMessage="Evaluation failed"
+            auth={auth}
+          />
         )}
       </form>
 
@@ -272,13 +294,27 @@ export function EvaluationLabPage() {
         <div className="rounded-xl border border-dashed border-slate-800 bg-slate-900/30 p-12 text-center space-y-3">
           <Sparkles className="h-8 w-8 text-emerald-400/70 mx-auto" />
           <h3 className="text-base font-semibold text-slate-200">
-            Configure & Run Walk-Forward Evaluation
+            {SHOW_INTERNAL_DETAILS
+              ? "Configure & Run Walk-Forward Evaluation"
+              : "Pick seasons to test"}
           </h3>
           <p className="text-xs text-slate-400 max-w-md mx-auto">
-            Select warm-up seasons (blue) and target evaluation seasons (green)
-            above, then click <strong className="text-slate-200">Run Backtest</strong>{" "}
-            to compute multiclass Log Loss, Brier Score, reliability calibration
-            curves, and bookmaker benchmarks.
+            {SHOW_INTERNAL_DETAILS ? (
+              <>
+                Select warm-up seasons (blue) and target evaluation seasons
+                (green) above, then click{" "}
+                <strong className="text-slate-200">Run Backtest</strong> to
+                compute multiclass Log Loss, Brier Score, reliability
+                calibration curves, and bookmaker benchmarks.
+              </>
+            ) : (
+              <>
+                Choose warm-up seasons (blue) and the seasons you want to grade
+                (green) above, then hit{" "}
+                <strong className="text-slate-200">Run Backtest</strong> to see
+                calibration, accuracy, and how we fared against the market.
+              </>
+            )}
           </p>
         </div>
       )}

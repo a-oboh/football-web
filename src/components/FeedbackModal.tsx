@@ -14,23 +14,23 @@ interface FeedbackModalProps {
 const CATEGORIES: { id: FeedbackCategory; label: string; placeholder: string }[] = [
   {
     id: "league_request",
-    label: "Request a League",
+    label: "Request a league",
     placeholder: "e.g. Eredivisie, Liga Portugal, Champions League, MLS...",
   },
   {
     id: "feature_request",
-    label: "Model / Feature Idea",
-    placeholder: "e.g. Team form weighting, injury indicators, custom score alerts...",
+    label: "Suggest an idea",
+    placeholder: "e.g. Recent form weighting, custom score alerts, head-to-head notes...",
   },
   {
     id: "beta_waitlist",
-    label: "Join Beta Updates",
-    placeholder: "Tell us what leagues or analytics you'd love to see next...",
+    label: "Stay in the loop",
+    placeholder: "Tell us which leagues or features you care about most...",
   },
   {
     id: "bug_report",
-    label: "Report Issue",
-    placeholder: "Describe what went wrong or what looked unexpected...",
+    label: "Something looks off",
+    placeholder: "Tell us what happened or what didn't look right...",
   },
 ];
 
@@ -86,11 +86,11 @@ export function FeedbackModal({
             </div>
             <div>
               <h3 className="text-base font-bold text-slate-100">
-                Request a League or Feature
+                Send us a note
               </h3>
               <p className="text-xs text-slate-400">
-                Help shape the free Beta roadmap — or leave your email for early
-                access to new models.
+                Missing a league, have an idea, or spotted a quirk? We read
+                every message.
               </p>
             </div>
           </div>
@@ -108,10 +108,10 @@ export function FeedbackModal({
           <div className="rounded-xl border border-emerald-500/30 bg-emerald-500/10 p-5 text-center space-y-3">
             <CheckCircle2 className="h-8 w-8 text-emerald-400 mx-auto" />
             <div className="text-sm font-semibold text-emerald-200">
-              {submitFeedback.data.message}
+              Got it — thanks for the note.
             </div>
             <p className="text-xs text-slate-400">
-              Thanks for trying the Football Engine beta. We read every request.
+              We read every message and use it to decide what to build next.
             </p>
             <button
               type="button"
@@ -158,7 +158,7 @@ export function FeedbackModal({
               <label className="block text-xs font-medium text-slate-300 mb-1.5">
                 Email{" "}
                 <span className="text-slate-500 font-normal">
-                  (optional — for beta updates &amp; early feature access)
+                  (optional — if you&apos;d like a reply when we add it)
                 </span>
               </label>
               <input

@@ -17,7 +17,7 @@ import {
   formatPct,
   formatXg,
 } from "../../lib/formatters";
-import { APP_STAGE, SHOW_INTERNAL_DETAILS } from "../../lib/config";
+import { SHOW_INTERNAL_DETAILS } from "../../lib/config";
 
 interface PredictionResultViewProps {
   prediction: PredictionResponse;
@@ -89,12 +89,12 @@ export function PredictionResultView({
       {/* Top Reproducibility & Share Bar */}
       <div className="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-slate-800 bg-slate-900/80 px-5 py-4">
         <div className="flex flex-wrap items-center gap-3">
-          <span className="inline-flex items-center gap-1.5 rounded-md bg-emerald-500/10 px-2.5 py-1 text-xs font-semibold uppercase tracking-wider text-emerald-400 ring-1 ring-emerald-500/30">
+          <span className="inline-flex items-center gap-1.5 rounded-md bg-emerald-500/10 px-2.5 py-1 text-xs font-medium text-emerald-400 ring-1 ring-emerald-500/30">
             {prediction.mode === "historical"
-              ? "Historical Pre-Kickoff Mode"
+              ? "Past match replay"
               : prediction.mode === "upcoming"
-                ? "Live Upcoming Fixture"
-                : "Hypothetical State"}
+                ? "Upcoming fixture"
+                : "Custom matchup"}
           </span>
           <span className="text-xs text-slate-400">
             Competition:{" "}
@@ -698,11 +698,10 @@ export function PredictionResultView({
                 </>
               ) : (
                 <>
-                  <strong>Statistical Research Disclaimer:</strong> Probabilities
-                  are modeled from historical home/away goal rates and do not
-                  reflect late team news or injuries. Provided strictly for
-                  statistical research and educational use — not betting,
-                  gambling, or financial advice.
+                  <strong>Note:</strong> Numbers reflect past home and away
+                  results only — they don&apos;t know about late team news,
+                  injuries, or suspensions. For football analysis, not betting
+                  advice.
                 </>
               )}
             </span>
@@ -739,7 +738,7 @@ export function PredictionResultView({
                 <span className="text-emerald-400 font-bold tracking-wider uppercase">
                   {SHOW_INTERNAL_DETAILS
                     ? `FOOTBALL ENGINE LAB • ${prediction.competition_code}`
-                    : `FOOTBALL ENGINE • ${APP_STAGE.toUpperCase()} • ${prediction.competition_code}`}
+                    : `FOOTBALL ENGINE · ${prediction.competition_code}`}
                 </span>
                 <span>
                   {SHOW_INTERNAL_DETAILS
@@ -829,7 +828,7 @@ export function PredictionResultView({
                 <span>
                   {SHOW_INTERNAL_DETAILS
                     ? `Snapshot #${prediction.data_snapshot_hash.slice(0, 8)} • ${prediction.slug ?? "reproducible"}`
-                    : `Statistical Research (${APP_STAGE}) • Not betting/financial advice`}
+                    : "Football Engine · Match forecast"}
                 </span>
               </div>
             </div>

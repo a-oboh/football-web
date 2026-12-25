@@ -12,12 +12,14 @@ import {
   Sparkles,
 } from "lucide-react";
 import {
+  authMeQueryOptions,
   competitionsQueryOptions,
   matchesQueryOptions,
   teamsQueryOptions,
   upcomingFixturesQueryOptions,
   useCreatePredictionMutation,
 } from "../../queries";
+import { AllocationBanner, QuotaGateNotice } from "../../components/QuotaGateNotice";
 import { PredictionResultView } from "./PredictionResultView";
 import type { PredictionResponse } from "../../schemas/api";
 import { SHOW_INTERNAL_DETAILS } from "../../lib/config";
@@ -28,6 +30,7 @@ export function PredictionLabPage() {
   const { data: competitions = [], isLoading: loadingComps } = useQuery(
     competitionsQueryOptions()
   );
+  const { data: auth } = useQuery(authMeQueryOptions());
 
   const defaultComp = competitions[0]?.code ?? "EPL";
   const activeCompCode = search.competition || defaultComp;
@@ -123,18 +126,22 @@ export function PredictionLabPage() {
         replace: true,
       });
 
-      const result = await createPrediction.mutateAsync({
-        competition_code: activeCompCode,
-        season_names: selectedSeasons,
-        mode: value.mode,
-        home_team: value.homeTeam || undefined,
-        away_team: value.awayTeam || undefined,
-        match_id: value.matchId,
-        fixture_id: value.fixtureId,
-        max_goals: value.maxGoals,
-        save_snapshot: true,
-      });
-      setActiveResult(result);
+      try {
+        const result = await createPrediction.mutateAsync({
+          competition_code: activeCompCode,
+          season_names: selectedSeasons,
+          mode: value.mode,
+          home_team: value.homeTeam || undefined,
+          away_team: value.awayTeam || undefined,
+          match_id: value.matchId,
+          fixture_id: value.fixtureId,
+          max_goals: value.maxGoals,
+          save_snapshot: true,
+        });
+        setActiveResult(result);
+      } catch {
+        // Error displayed via createPrediction.error & QuotaGateNotice
+      }
     },
   });
 
@@ -188,24 +195,25 @@ export function PredictionLabPage() {
       {/* Header */}
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
-          <div className="inline-flex items-center gap-2 text-xs font-mono uppercase tracking-wider text-emerald-400 mb-1">
-            <FlaskConical className="h-3.5 w-3.5" />
-            <span>
-              {SHOW_INTERNAL_DETAILS
-                ? "Interactive Matchup Forecasting"
-                : "Match Forecast Studio"}
-            </span>
-          </div>
+          {SHOW_INTERNAL_DETAILS && (
+            <div className="inline-flex items-center gap-2 text-xs font-mono uppercase tracking-wider text-emerald-400 mb-1">
+              <FlaskConical className="h-3.5 w-3.5" />
+              <span>Interactive Matchup Forecasting</span>
+            </div>
+          )}
           <h1 className="text-2xl font-bold text-slate-100">
             {SHOW_INTERNAL_DETAILS ? "Prediction Lab" : "Match Predictor"}
           </h1>
           <p className="text-sm text-slate-400">
             {SHOW_INTERNAL_DETAILS
               ? "Configure training seasons, select a matchup or historical fixture, and inspect the Sequential Poisson rate decomposition and score grid."
-              : "Pick a league, form window, and matchup to forecast expected goals, 1X2 probabilities, and exact scorelines."}
+              : "Pick a league, choose how many seasons of form to include, and compare any two sides."}
           </p>
         </div>
       </div>
+
+      {/* Allocation / Auth Banner */}
+      <AllocationBanner auth={auth} resource="prediction" />
 
       {/* Control Panel Card */}
       <form
@@ -220,8 +228,8 @@ export function PredictionLabPage() {
         <div className="grid grid-cols-1 gap-5 lg:grid-cols-12">
           {/* Competition Selector */}
           <div className="lg:col-span-3">
-            <label className="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-2">
-              1. Competition
+            <label className="block text-xs font-medium text-slate-400 mb-2">
+              {SHOW_INTERNAL_DETAILS ? "1. Competition" : "League"}
             </label>
             <select
               value={activeCompCode}
@@ -257,10 +265,10 @@ export function PredictionLabPage() {
           {/* Season Window Pills */}
           <div className="lg:col-span-5">
             <div className="flex items-center justify-between mb-2">
-              <label className="text-xs font-semibold uppercase tracking-wider text-slate-400">
+              <label className="text-xs font-medium text-slate-400">
                 {SHOW_INTERNAL_DETAILS
                   ? `2. Historical Seasons in Model State (${selectedSeasons.length})`
-                  : `2. Form Window (${selectedSeasons.length} ${selectedSeasons.length === 1 ? "season" : "seasons"})`}
+                  : `Seasons included (${selectedSeasons.length})`}
               </label>
               {activeComp && activeComp.seasons.length > 2 && (
                 <button
@@ -507,12 +515,12 @@ export function PredictionLabPage() {
                   {createPrediction.isPending ? (
                     <>
                       <Loader2 className="h-4 w-4 animate-spin" />
-                      Computing...
+                      Running...
                     </>
                   ) : (
                     <>
                       <Play className="h-4 w-4 fill-current" />
-                      Generate
+                      {SHOW_INTERNAL_DETAILS ? "Generate" : "Run Forecast"}
                     </>
                   )}
                 </button>
@@ -521,16 +529,19 @@ export function PredictionLabPage() {
           )}
         </form.Subscribe>
 
-        {(formError || createPrediction.isError) && (
+        {formError && (
           <div className="rounded-lg border border-rose-500/30 bg-rose-500/10 px-4 py-3 text-xs text-rose-300 flex items-center gap-2">
             <AlertCircle className="h-4 w-4 shrink-0" />
-            <span>
-              {formError ||
-                (createPrediction.error instanceof Error
-                  ? createPrediction.error.message
-                  : "Failed to generate prediction")}
-            </span>
+            <span>{formError}</span>
           </div>
+        )}
+
+        {!formError && createPrediction.isError && (
+          <QuotaGateNotice
+            error={createPrediction.error}
+            fallbackMessage="Failed to generate prediction"
+            auth={auth}
+          />
         )}
       </form>
 
@@ -541,12 +552,15 @@ export function PredictionLabPage() {
         <div className="rounded-xl border border-dashed border-slate-800 bg-slate-900/30 p-12 text-center space-y-3">
           <Sparkles className="h-8 w-8 text-emerald-400/70 mx-auto" />
           <h3 className="text-base font-semibold text-slate-200">
-            Ready to Generate Matchup Probabilities
+            Pick a matchup to get started
           </h3>
           <p className="text-xs text-slate-400 max-w-md mx-auto">
-            Select a competition, training seasons, and two clubs above, then click{" "}
-            <strong className="text-slate-200">Generate</strong> to inspect expected
-            goals, fair odds, the exact score matrix, and rate decomposition.
+            Choose a league and two clubs above, then hit{" "}
+            <strong className="text-slate-200">
+              {SHOW_INTERNAL_DETAILS ? "Generate" : "Run Forecast"}
+            </strong>{" "}
+            to see expected goals, win chances, fair odds, and the full
+            scoreline grid.
           </p>
         </div>
       )}

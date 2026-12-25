@@ -22,6 +22,10 @@ Consumes the FastAPI `/api/v1` backend provided by [`../football-engine`](../foo
   - Paginated browser of historical matches with statistics & bookmaker odds badges, match detail drawer, upcoming `api-football.com` fixtures tab, and an interactive **Live API Sync** panel.
 - **Methodology & Assumptions (`/model`)**:
   - Transparent mathematical documentation of the Sequential Independent Poisson model, venue strength estimation, exponential time decay, walk-forward evaluation protocol, and known baseline limitations.
+- **Authentication & Pro Billing (`/login`, `/register`, `/account`)**:
+  - Email/password registration and login backed by `HttpOnly` session cookies (`withCredentials: true`), with Google OAuth rendered as disabled ("Coming Soon") until `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` are configured on the backend.
+  - Daily allocation banners and `401` / `402` upgrade prompts inside the Prediction and Evaluation Labs.
+  - Account & Subscription dashboard (`/account`) showing daily usage meters, Monthly (`$10.00/mo`) and Yearly (`$100.00/yr`) Bachs hosted checkout triggers, `past_due` card-update prompts, and one-click Bachs Customer Portal management.
 
 ## Tech Stack
 

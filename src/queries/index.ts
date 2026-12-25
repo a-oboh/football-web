@@ -2,19 +2,26 @@ import { queryOptions, useMutation, useQueryClient } from "@tanstack/react-query
 import { z } from "zod";
 import { apiGet, apiPost } from "../lib/api-client";
 import {
+  AuthSessionResponseSchema,
+  BillingPlansResponseSchema,
+  BillingStatusResponseSchema,
+  CheckoutSessionResponseSchema,
   CompetitionItemSchema,
   EvaluationResponseSchema,
   FeedbackResponseSchema,
   HealthResponseSchema,
   LiveSyncResponseSchema,
+  LogoutResponseSchema,
   MatchDetailSchema,
   ModelMetadataSchema,
   OverviewResponseSchema,
   PaginatedMatchesSchema,
+  PortalSessionResponseSchema,
   PredictionResponseSchema,
   ScheduledFixtureSchema,
   SyncStatusResponseSchema,
   TeamsResponseSchema,
+  UsernameAvailabilityResponseSchema,
 } from "../schemas/api";
 
 export const healthQueryOptions = () =>
@@ -142,6 +149,8 @@ export function useCreatePredictionMutation() {
       if (data.slug) {
         queryClient.setQueryData(["prediction", data.slug], data);
       }
+      queryClient.invalidateQueries({ queryKey: ["auth-me"] });
+      queryClient.invalidateQueries({ queryKey: ["billing-status"] });
     },
   });
 }
@@ -163,6 +172,8 @@ export function useCreateEvaluationMutation() {
       if (data.slug) {
         queryClient.setQueryData(["evaluation", data.slug], data);
       }
+      queryClient.invalidateQueries({ queryKey: ["auth-me"] });
+      queryClient.invalidateQueries({ queryKey: ["billing-status"] });
     },
   });
 }
@@ -210,5 +221,107 @@ export function useSubmitFeedbackMutation() {
   return useMutation({
     mutationFn: (payload: SubmitFeedbackInput) =>
       apiPost("/api/v1/feedback", payload, FeedbackResponseSchema),
+  });
+}
+
+export const authMeQueryOptions = () =>
+  queryOptions({
+    queryKey: ["auth-me"],
+    queryFn: () => apiGet("/api/v1/auth/me", AuthSessionResponseSchema),
+    staleTime: 15_000,
+    retry: false,
+  });
+
+export const billingPlansQueryOptions = () =>
+  queryOptions({
+    queryKey: ["billing-plans"],
+    queryFn: () => apiGet("/api/v1/billing/plans", BillingPlansResponseSchema),
+    staleTime: 60_000,
+  });
+
+export const billingStatusQueryOptions = (enabled = true) =>
+  queryOptions({
+    queryKey: ["billing-status"],
+    queryFn: () => apiGet("/api/v1/billing/status", BillingStatusResponseSchema),
+    enabled,
+    staleTime: 10_000,
+    retry: false,
+  });
+
+export const usernameAvailabilityQueryOptions = (
+  username: string,
+  enabled: boolean
+) =>
+  queryOptions({
+    queryKey: ["username-available", username],
+    queryFn: () =>
+      apiGet(
+        "/api/v1/auth/username-available",
+        UsernameAvailabilityResponseSchema,
+        { username }
+      ),
+    enabled: enabled && username.length > 0,
+    staleTime: 10_000,
+    retry: false,
+  });
+
+export interface RegisterInput {
+  username: string;
+  email: string;
+  name: string;
+  password: string;
+}
+
+export function useRegisterMutation() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (payload: RegisterInput) =>
+      apiPost("/api/v1/auth/register", payload, AuthSessionResponseSchema),
+    onSuccess: (data) => {
+      queryClient.setQueryData(["auth-me"], data);
+      queryClient.invalidateQueries({ queryKey: ["billing-status"] });
+    },
+  });
+}
+
+export interface LoginInput {
+  email: string;
+  password: string;
+}
+
+export function useLoginMutation() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (payload: LoginInput) =>
+      apiPost("/api/v1/auth/login", payload, AuthSessionResponseSchema),
+    onSuccess: (data) => {
+      queryClient.setQueryData(["auth-me"], data);
+      queryClient.invalidateQueries({ queryKey: ["billing-status"] });
+    },
+  });
+}
+
+export function useLogoutMutation() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: () => apiPost("/api/v1/auth/logout", {}, LogoutResponseSchema),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["auth-me"] });
+      queryClient.removeQueries({ queryKey: ["billing-status"] });
+    },
+  });
+}
+
+export function useCreateCheckoutMutation() {
+  return useMutation({
+    mutationFn: (plan: "monthly" | "yearly") =>
+      apiPost("/api/v1/billing/checkout", { plan }, CheckoutSessionResponseSchema),
+  });
+}
+
+export function useCreatePortalMutation() {
+  return useMutation({
+    mutationFn: () =>
+      apiPost("/api/v1/billing/portal", {}, PortalSessionResponseSchema),
   });
 }

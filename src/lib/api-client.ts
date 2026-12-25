@@ -5,6 +5,7 @@ const API_BASE_URL = (import.meta.env.VITE_API_BASE_URL || "").replace(/\/$/, ""
 
 export const httpClient = axios.create({
   baseURL: API_BASE_URL,
+  withCredentials: true,
   headers: {
     Accept: "application/json",
     "Content-Type": "application/json",
@@ -16,9 +17,18 @@ export const httpClient = axios.create({
 
 export class ApiError extends Error {
   status: number;
-  constructor(status: number, message: string) {
+  code?: string;
+  detail?: Record<string, unknown>;
+  constructor(
+    status: number,
+    message: string,
+    code?: string,
+    detail?: Record<string, unknown>
+  ) {
     super(message);
     this.status = status;
+    this.code = code;
+    this.detail = detail;
   }
 }
 
@@ -26,6 +36,15 @@ function normalizeAxiosError(error: unknown): never {
   if (error instanceof AxiosError) {
     const status = error.response?.status ?? 500;
     const detail = error.response?.data?.detail;
+    if (detail && typeof detail === "object" && !Array.isArray(detail)) {
+      const record = detail as Record<string, unknown>;
+      const message =
+        typeof record.message === "string"
+          ? record.message
+          : JSON.stringify(detail);
+      const code = typeof record.code === "string" ? record.code : undefined;
+      throw new ApiError(status, message, code, record);
+    }
     const message =
       typeof detail === "string"
         ? detail
