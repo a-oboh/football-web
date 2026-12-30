@@ -36,11 +36,16 @@ export function AccountBillingPage() {
     null
   );
 
-  // If the user returned from Bachs checkout with ?billing=success, poll
-  // database-backed /api/v1/auth/me briefly until the webhook updates access.
-  const isReturningFromCheckout =
-    typeof window !== "undefined" &&
-    new URLSearchParams(window.location.search).get("billing") === "success";
+  // If the user returned from Bachs checkout with ?billing=success (or ?checkout=success),
+  // poll database-backed /api/v1/auth/me briefly until the webhook updates access.
+  const searchParams =
+    typeof window !== "undefined"
+      ? new URLSearchParams(window.location.search)
+      : null;
+  const billingReturnStatus =
+    searchParams?.get("billing") ?? searchParams?.get("checkout");
+  const isReturningFromCheckout = billingReturnStatus === "success";
+  const wasCheckoutCanceled = billingReturnStatus === "canceled";
 
   useEffect(() => {
     if (!isReturningFromCheckout || auth?.user?.has_pro_access) return;
@@ -173,6 +178,12 @@ export function AccountBillingPage() {
             <strong>Confirming your upgrade...</strong> Your Pro plan unlocks
             automatically as soon as payment clears — usually a few seconds.
           </span>
+        </div>
+      )}
+
+      {wasCheckoutCanceled && !user.has_pro_access && (
+        <div className="rounded-xl border border-slate-700 bg-slate-900/80 px-4 py-3 text-xs text-slate-300">
+          Checkout was canceled — no charge was made. You can upgrade anytime below.
         </div>
       )}
 
